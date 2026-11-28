@@ -1,0 +1,15 @@
+﻿GLM Tray 1.0.6 · 快速上手 / Quick start
+
+GLM Tray 可从 Windows 托盘或 macOS 菜单栏收起 Genelec GLM。小程序运行时，原版 GLM 继续处理监听音量、静音和校准。
+
+Windows 10/11 x64　运行 Win 文件夹里的 EXE。升级默认沿用原目录，也可以浏览更换。双击托盘音箱恢复 GLM，右键设置登录启动或保持隐藏。
+Mac（macOS 13 及以上）　Apple 芯片和 Intel 都运行 Mac 文件夹里的 PKG。首次从「应用程序」打开助手，选择你的原版 GLM。点菜单栏音箱可隐藏、恢复或设置登录启动。
+只用一台控制器　保持原来的 MIDI 设置即可。如只想关闭音量提示小窗，请在原版 GLM 的「设置 → Level Panel」中调整。
+两台设备合用　在助手「MIDI 控制器」启用合并输入。在原版 GLM 中把输入换成专用端口，然后回助手勾选实体控制器和 Stream Deck MIDI。Mac 可直接选 GLM Tray MIDI，需先开助手；Windows 要先创建同名回环。旋钮若每格只发通道 1 的 CC21/22=127，只为该旋钮打开「旋钮步进补零」。完整设置和 Mac 常驻端口见同包中文说明。
+
+GLM Tray hides and restores Genelec GLM from the Windows system tray or macOS menu bar. GLM continues to handle monitor levels, mute and calibration.
+
+Windows 10/11 x64 — Run the EXE in Win. Setup remembers the previous folder and offers a different destination. Double-click the tray speaker to restore GLM. Right-click for sign-in and window settings.
+Mac (macOS 13+) — Open the PKG in Mac on either Apple silicon or Intel. Launch GLM Tray from Applications and select your Genelec GLM app. Use the menu-bar speaker for hide, show and login options.
+One controller — Keep your usual MIDI settings. A separate meter popup can be configured in Genelec GLM → Settings → Level Panel.
+Two controllers — Enable MIDI routing in the helper. Select its receiving port as the input in Genelec GLM, then select the encoder and Stream Deck MIDI in the helper. On Mac start the helper first to use GLM Tray MIDI. On Windows create the dedicated loopback first. If the encoder only sends Ch 1 CC21/22=127 per detent, enable Encoder pulses for that device. See the English installation guide for port names and the persistent Mac bus.

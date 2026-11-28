@@ -26,7 +26,7 @@ GLM Tray is a utility for hiding and restoring the Genelec GLM window from the W
 
 **GLM Tray 1.0.6 · 2026-11-29**
 
-1.0.6 提供 Windows x64 安装包与 macOS Universal PKG，新增多设备 MIDI 输入、按设备修正旋钮步进和保持窗口隐藏。GitHub Releases 的正式安装包版本列在下方。 / The 1.0.6 desktop delivery includes a Windows x64 installer and a Universal macOS PKG. It adds multiple MIDI inputs, per-device encoder pulses and a persistent hide option. The current GitHub Release installer is listed below. [中文设置说明](docs/Install-ZH.md) · [English setup guide](docs/Install-EN.md)
+1.0.6 提供 Windows x64 安装包与 macOS Universal PKG，新增多设备 MIDI 输入、按设备修正旋钮步进和保持窗口隐藏。GitHub Releases 的正式安装包版本列在下方。 / The 1.0.6 desktop delivery includes a Windows x64 installer and a Universal macOS PKG. It adds multiple MIDI inputs, per-device encoder pulses and a persistent hide option. The current GitHub Release installer is listed below. [中文安装说明](docs/delivery/1.0.6/GLM%20Tray%201.0.6%20%E5%AE%89%E8%A3%85%E8%AF%B4%E6%98%8E%EF%BC%88%E4%B8%AD%E6%96%87%EF%BC%89.txt) · [English installation guide](docs/delivery/1.0.6/GLM%20Tray%201.0.6%20Installation%20Guide%20%28English%29.txt) · [对应源码 / Build source](https://github.com/Ziqing-Gu/GLMTray/tree/f7a6095cdbc9ae5d0acbf242b5d1e9f62ce87a44) · [Mac 双架构验证 / Native Mac tests](https://github.com/Ziqing-Gu/GLMTray/actions/runs/46169958757)
 
 **GLM Tray 1.0.5 Stable · 2026-11-28**
 
