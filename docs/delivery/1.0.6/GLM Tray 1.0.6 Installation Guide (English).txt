@@ -5,11 +5,15 @@ GLM Tray manages the Genelec GLM window from the Windows notification area or th
 
 Choose your installer
 
-Extract GLMTray-1.0.6-Windows-macOS.zip in full. If you already see the Win and Mac folders, choose the file for your computer.
-  Win/GLMTray-1.0.6-Windows-x64-Setup.exe  Installs GLMTray.exe on an x64 PC running Windows 10 or 11. Check System type under Settings → System → About.
-  Mac/GLMTray-1.0.6-macOS-Universal.pkg  Installs GLM Tray.app on macOS 13 or later. Apple menu → About This Mac shows an Apple chip (arm64) or an Intel processor (x86_64). Both use this one Universal PKG.
+Open the folder for your operating system and extract the ZIP inside.
 
-Each platform has one standalone helper. Use its installer to update the whole helper to 1.0.6. The ZIP also contains this guide, GLM Tray 1.0.6 安装说明（中文）.txt and the bilingual GLMTray-Quick-Start.txt at the top level. The installed copies of Install-ZH.md and Install-EN.md are the short guides included with the installers.
+  Windows/GLMTray-1.0.6-Windows-x64-Setup.zip
+  For Windows 10 or 11 on x64. Right-click the ZIP and choose Extract All, then open GLMTray-1.0.6-Windows-x64-Setup.exe in the extracted folder. Check your system type under Settings → System → About.
+
+  Mac/GLMTray-1.0.6-macOS-Universal.zip
+  For macOS 13 or later on Apple silicon or Intel. Both use the same ZIP. Double-click it in Finder to extract GLMTray-1.0.6-macOS-Universal.pkg, then open the PKG. Apple menu → About This Mac shows your processor.
+
+Each ZIP contains a single installer for its platform. The Chinese and English installation guides are next to the Windows and Mac folders.
 
 License and corresponding source
 
@@ -21,7 +25,7 @@ Full license  https://github.com/Ziqing-Gu/GLMTray/blob/f7a6095cdbc9ae5d0acbf242
 Windows installation, upgrades and sign-in
 
 1. Genelec GLM can stay open. If you used Setup for the previous helper, run the new installer directly. If you run a separate portable helper, turn off its sign-in option and quit that copy before upgrading.
-2. Double-click the EXE in Win, read the license and review the destination. A first installation defaults to %LOCALAPPDATA%\Programs\GLM Tray. You may browse to another dedicated folder that your Windows account can write to.
+2. Double-click the extracted Windows EXE, read the license and review the destination. A first installation defaults to %LOCALAPPDATA%\Programs\GLM Tray. You may browse to another dedicated folder that your Windows account can write to.
 3. On upgrade, Setup selects the existing directory. Keep it to update in place. If you choose a new folder, Setup verifies the new program, moves the active sign-in task and updates matching shortcuts before invoking the old helper's uninstaller. Setup carries over GLMTray.ini if the destination has none. An existing destination INI takes precedence. User-created files remain in the old folder. You can keep using your shortcuts in Start, on the desktop and in its immediate subfolders.
 4. At the end, select “Start GLM Tray” if offered, or open the selected folder in File Explorer and double-click GLMTray.exe. The default executable is %LOCALAPPDATA%\Programs\GLM Tray\GLMTray.exe. Reopening it signals the running helper.
 5. Find the green speaker by the clock, including under the overflow arrow. The Windows tray menu uses Chinese labels. Right-click and choose “隐藏到托盘” (Hide to tray). Double-click the icon to show GLM. “关于 GLM 托盘助手 1.0.6” (About) confirms the version. Enable “登录 Windows 后启动助手” to start the helper at sign-in. In that mode it waits for GLM and hides the main window after about ten seconds, allowing any settings or error dialog to be handled first.
@@ -29,7 +33,7 @@ Windows installation, upgrades and sign-in
 macOS installation, upgrades and login
 
 1. Before upgrading, choose Quit GLM Tray from the menu-bar speaker. If a copy in ~/Applications or another folder used to open at login, remove its old login entry and use the copy in /Applications from now on.
-2. Double-click the PKG in Mac. Choose Continue and Install. Installer may request administrator approval. When it finishes, open Finder → Applications → GLM Tray. The installed path is /Applications/GLM Tray.app.
+2. Double-click the extracted Mac PKG. Choose Continue and Install. Installer may request administrator approval. When it finishes, open Finder → Applications → GLM Tray. The installed path is /Applications/GLM Tray.app.
 3. On first launch, choose the Genelec GLM application you normally use with your monitors. Click the speaker in the menu bar. Its menu shows “GLM Tray 1.0.6” and lets you choose Hide GLM or Show GLM. Automatic hiding starts enabled. It waits for about ten seconds after detecting GLM and until you switch away from it. Manually restoring the window lets you keep working in it. The original GLM app keeps its own Dock icon while running.
 4. Choose Open GLM Tray at login if desired. If approval is requested, use System Settings → General → Login Items (or Login Items & Extensions). You can also add /Applications/GLM Tray.app under Open at Login. The helper waits for Genelec GLM. Choose Open GLM… when you want to launch it manually.
 
@@ -50,8 +54,8 @@ Installer identity and first launch on Mac
 
 The Windows EXE is unsigned. The Mac PKG has no Developer ID Installer signature. The app has an ad hoc signature and has not been notarized by Apple. A downloaded file may therefore trigger a publisher or developer identity warning.
 
-To verify the Windows installer, open PowerShell in the extracted folder. The command should return the hash on the next line. Letter case does not matter.
-  Get-FileHash -Algorithm SHA256 -LiteralPath ".\Win\GLMTray-1.0.6-Windows-x64-Setup.exe"
+To verify the Windows installer, open PowerShell in the folder containing the extracted EXE. The command should return the hash on the next line. Letter case does not matter.
+  Get-FileHash -Algorithm SHA256 -LiteralPath ".\GLMTray-1.0.6-Windows-x64-Setup.exe"
   9fb9e0b20e3894863b51737f4c3c39f900780828789de1800e83cf10a807f801
 
 To verify the Mac installer, type shasum -a 256 followed by a space in Terminal, drag the PKG from Finder into Terminal, and press Return. The expected hash is

@@ -5,11 +5,15 @@ GLM Tray 把 Genelec GLM 的窗口收进 Windows 通知区域或交由 Mac 菜�
 
 选择本机的安装包
 
-收到 GLMTray-1.0.6-Windows-macOS.zip 时，先完整解压。如果已经能看到 Win 和 Mac 文件夹，直接选下面的一项即可。
-  Win/GLMTray-1.0.6-Windows-x64-Setup.exe　适用于 Windows 10 或 11 的 x64 电脑，安装 GLMTray.exe。可在「设置 → 系统 → 关于 → 系统类型」确认架构。
-  Mac/GLMTray-1.0.6-macOS-Universal.pkg　适用于 macOS 13 或更新版本，安装 GLM Tray.app。「苹果菜单 → 关于本机」显示 Apple 芯片（arm64）或 Intel 处理器（x86_64）都选这个通用 PKG。
+打开与你电脑系统对应的文件夹，解压其中的 ZIP。
 
-每个平台只有一个独立助手。请用本机对应的安装器整体升级到 1.0.6。总包根目录另有本说明、GLM Tray 1.0.6 Installation Guide (English).txt 和双语 GLMTray-Quick-Start.txt。安装后的 Install-ZH.md、Install-EN.md 是安装器自带的简要说明。
+  Windows/GLMTray-1.0.6-Windows-x64-Setup.zip
+  适用于 Windows 10 或 11 的 x64 电脑。右键点按 ZIP，选择「全部提取」。打开解压后的 GLMTray-1.0.6-Windows-x64-Setup.exe。可在「设置 → 系统 → 关于 → 系统类型」确认电脑架构。
+
+  Mac/GLMTray-1.0.6-macOS-Universal.zip
+  适用于 macOS 13 或更新版本。Apple 芯片和 Intel 使用同一份压缩包。在访达双击 ZIP 解压，再打开 GLMTray-1.0.6-macOS-Universal.pkg。可在「苹果菜单 → 关于本机」查看处理器。
+
+每个压缩包只含本平台的一个安装器。两份安装说明放在 Windows 和 Mac 文件夹旁边。
 
 授权与对应源码
 
@@ -21,7 +25,7 @@ GLM Tray 把 Genelec GLM 的窗口收进 Windows 通知区域或交由 Mac 菜�
 Windows 安装、升级与登录启动
 
 1. 原版 GLM 正在运行时可以继续开着。如果旧助手由安装包装入，直接运行新版安装包。如果用的是单独复制的便携助手，请先在它的托盘菜单取消旧副本的登录启动，再退出旧助手。
-2. 双击 Win 文件夹内的 EXE，阅读许可证，在选择安装位置页确认目录。首次安装默认使用 %LOCALAPPDATA%\Programs\GLM Tray。也可浏览到当前账户有写入权限的专用文件夹。
+2. 双击刚解压的 Windows EXE 安装包，阅读许可证，在选择安装位置页确认目录。首次安装默认使用 %LOCALAPPDATA%\Programs\GLM Tray。也可浏览到当前账户有写入权限的专用文件夹。
 3. 已装用户会看到原来的目录。保留目录即可原位更新。选择新目录时，安装器先校验新版，迁移已启用的登录任务和已有快捷方式，再调用旧助手的卸载程序。新目录没有 GLMTray.ini 时会继承旧设置。新目录已有 INI 时沿用该文件。旧目录里的自建文件会保留。原来指向助手的开始菜单、桌面或桌面一级文件夹里的快捷方式可以继续使用。
 4. 完成后，若向导显示“Start GLM Tray”，可勾选启动。也可在资源管理器打开所选目录，双击 GLMTray.exe。默认完整路径为 %LOCALAPPDATA%\Programs\GLM Tray\GLMTray.exe。已经运行的助手会响应再次打开。
 5. 在时钟旁找到绿色音箱图标，必要时展开隐藏图标。右键选「隐藏到托盘」，双击图标可恢复 GLM。选「关于 GLM 托盘助手 1.0.6」可核对版本。勾选「登录 Windows 后启动助手」后，助手会在下次登录时等待 GLM，识别主窗口约十秒后自动收起。GLM 的设置或错误对话框会优先留在屏幕上。
@@ -29,7 +33,7 @@ Windows 安装、升级与登录启动
 macOS 安装、升级与登录启动
 
 1. 更新前，在菜单栏音箱菜单中选「退出 GLM Tray」。若曾把另一份助手放在 ~/Applications 或其他文件夹，先在系统登录项里移除旧助手的入口，之后统一使用 /Applications 里的副本。
-2. 双击 Mac 文件夹内的 PKG，按「继续」「安装」操作。安装器可能要求管理员授权。安装完成后在访达中打开「应用程序 → GLM Tray」，安装路径为 /Applications/GLM Tray.app。
+2. 双击刚解压的 Mac PKG 安装包，按「继续」「安装」操作。安装器可能要求管理员授权。安装完成后在访达中打开「应用程序 → GLM Tray」，安装路径为 /Applications/GLM Tray.app。
 3. 首次打开会请你选择平时控制监听音箱的 Genelec GLM 应用。选好以后，点菜单栏的音箱图标，菜单会显示“GLM Tray 1.0.6”。选择「隐藏 GLM」或「显示 GLM」即可操作。自动隐藏默认开启，识别到 GLM 满约十秒且你已切到其他应用时才收起。手动显示后可继续操作。原版 GLM 运行时仍会保留自己的程序坞图标。
 4. 需要登录启动时，勾选「登录时打开助手」。如系统要求确认，请打开「系统设置 → 通用 → 登录项」（部分版本称「登录项与扩展」）。也可以在「登录时打开」手动添加 /Applications/GLM Tray.app。助手等候原版 GLM。若要手动启动原版，可选「打开 GLM…」。
 
@@ -48,8 +52,8 @@ macOS 安装、升级与登录启动
 
 Windows EXE 未签名。macOS PKG 未使用 Developer ID Installer 签名，App 使用临时签名（ad hoc），未经过 Apple 公证。因此从网上收到的文件可能出现发布者或开发者身份提示。
 
-核对 Windows 安装包时，在解压目录打开 PowerShell，运行下面的命令。结果应与下一行一致，字母大小写不影响比较。
-  Get-FileHash -Algorithm SHA256 -LiteralPath ".\Win\GLMTray-1.0.6-Windows-x64-Setup.exe"
+核对 Windows 安装包时，在包含已解压 EXE 的文件夹打开 PowerShell，运行下面的命令。结果应与下一行一致，字母大小写不影响比较。
+  Get-FileHash -Algorithm SHA256 -LiteralPath ".\GLMTray-1.0.6-Windows-x64-Setup.exe"
   9fb9e0b20e3894863b51737f4c3c39f900780828789de1800e83cf10a807f801
 
 核对 Mac 安装包时，在终端输入 shasum -a 256 和一个空格，把 PKG 从访达拖进终端，回车。结果应为
