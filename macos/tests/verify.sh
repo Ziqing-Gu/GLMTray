@@ -40,12 +40,15 @@ codesign --force --sign - "$fixture"
 xcrun clang "${flags[@]}" "$root/macos/tests/Integration.m" "$root/macos/GLMController.m" -framework AppKit -o "$work/integration"
 /usr/bin/lsappinfo info -only name -app Finder || true
 "$work/integration" "$fixture" "$app" "$work/functional.json"
+xcrun clang "${flags[@]}" "$root/macos/tests/MIDI.m" "$root/macos/MIDIRouter.m" -framework AppKit -framework CoreMIDI -o "$work/midi-test"
+"$work/midi-test" "$work/midi-checks.json"
 python3 - "$pkg" "$app" "$work/functional.json" <<'PY'
 import hashlib,json,os,platform,subprocess,sys
 from pathlib import Path
 pkg,app,record=map(Path,sys.argv[1:])
 exe=app/'Contents/MacOS/GLMTray'
 data=json.loads(record.read_text())
+data['midiChecks']=json.loads((record.parent/'midi-checks.json').read_text())
 data.update(runner=platform.machine(),slices=subprocess.check_output(['lipo','-archs',str(exe)],text=True).split(),
     package=pkg.name,bytes=pkg.stat().st_size,sha256=hashlib.sha256(pkg.read_bytes()).hexdigest(),
     executableSHA256=hashlib.sha256(exe.read_bytes()).hexdigest(),installedPath=str(app),signature='ad-hoc app; unsigned PKG; not notarized')

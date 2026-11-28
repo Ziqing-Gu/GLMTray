@@ -1,5 +1,20 @@
 # 版本记录 / Changelog
 
+### 1.0.6 · 2026-11-29 · 双控制器与后台窗口 / Two controllers and background windows
+
+- Windows 和 macOS 都可以把实体旋钮和 Stream Deck 的控制消息并到 GLM 的一个输入。合并默认关闭；原来只用单个控制器的用户可以直接升级。
+- Windows and macOS can route a physical encoder and Stream Deck to one GLM input. Routing is opt-in. A single controller keeps its existing direct setup after upgrade.
+- 给只发通道 1、CC21/22 值 127 的旋钮提供按设备启用的步进补零。助手在已选择的设备重新上线时恢复连接，连接本身不会发送音量或静音。
+- Per-device encoder pulses support knobs that send only value 127 on Ch 1 CC21/22. Selected devices reconnect when available without sending a level or mute command on connection.
+- 从助手收起窗口后，GLM 自行显示主界面时会被再次收起。使用「显示 GLM」可恢复正常操作。独立的音量浮窗仍由原版 GLM 的 Level Panel 设置控制。
+- When GLM reopens its main window after the helper hid it, the helper hides it again. Choose Show GLM to work in the window. Genelec GLM’s Level Panel setting controls its separate meter popup.
+
+**兼容性、性能与升级 / Compatibility, performance and upgrades**
+
+Windows 10/11 x64 需要可在传统 MIDI 应用中选择的专用回环，macOS 13+ 可直接使用助手提供的虚拟输入。需要端口早于助手出现的 Mac 可选 IAC 常驻总线。空闲时等待系统事件，开启合并后根据设备变更刷新。Windows 安装器仍支持沿用或更换旧目录。Stream Deck 显示回传取决于原版 GLM 的输出及插件配置。实体控制器的响应和实际登录顺序需在监听系统上验证。
+
+Windows 10/11 x64 needs a dedicated loopback exposed to legacy MIDI apps. On macOS 13+ the helper provides a virtual input, with a persistent IAC bus available if GLM starts first. Idle operation waits for events, and device changes trigger reconnection when routing is enabled. Windows Setup still supports in-place upgrades or relocation. Display feedback depends on GLM’s output and the Stream Deck plugin. Check physical control responses and login order on the monitoring system.
+
 ### 1.0.5 · 2026-11-28 · Stable · macOS 菜单栏助手 / macOS menu bar helper
 
 - 已交付的 1.0.5 Windows 和 macOS 安装包已确认为稳定版。Windows 可回滚到上一稳定版 1.0.4。1.0.5 是首个 macOS 稳定版。

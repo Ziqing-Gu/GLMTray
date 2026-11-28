@@ -2,9 +2,9 @@
 
 ## 1. 产品介绍 / About the product
 
-GLM Tray 是 Genelec GLM 的窗口管理工具，可从 Windows 系统托盘或 macOS 菜单栏隐藏和恢复 GLM 窗口。窗口隐藏后，原版 GLM 继续运行，你仍可用 MIDI 控制器调节监听音量或静音。
+GLM Tray 是 Genelec GLM 的窗口管理工具，可从 Windows 系统托盘或 macOS 菜单栏隐藏和恢复 GLM 窗口。窗口隐藏后，原版 GLM 继续运行，你仍可用 MIDI 控制器调节监听音量或静音。需要两台设备时，可把实体控制器和 Stream Deck 合并到 GLM 的一个 MIDI 输入。
 
-GLM Tray is a utility for hiding and restoring the Genelec GLM window from the Windows system tray or the macOS menu bar. GLM keeps running in the background, so you can still use your MIDI controller to adjust monitor volume or mute your monitors.
+GLM Tray is a utility for hiding and restoring the Genelec GLM window from the Windows system tray or the macOS menu bar. GLM keeps running in the background, so you can still use your MIDI controller to adjust monitor volume or mute your monitors. Optional routing lets a physical controller and Stream Deck share a single GLM MIDI input.
 
 本工具由 Qing Audio 独立提供。Genelec GLM 与监听硬件需另行安装、配置。 / An independent Qing Audio utility, unaffiliated with Genelec. Install and configure Genelec GLM and your monitoring hardware separately.
 
@@ -23,6 +23,10 @@ GLM Tray is a utility for hiding and restoring the Genelec GLM window from the W
 > 许可证政策变更与后续 AI 维护说明见 [LICENSE_POLICY_CHANGE.md](LICENSE_POLICY_CHANGE.md)。 / See [LICENSE_POLICY_CHANGE.md](LICENSE_POLICY_CHANGE.md) for the policy record and future AI maintenance instructions.
 
 ## 3. 最新版本下载与说明书 / Latest downloads and guides
+
+**GLM Tray 1.0.6 · 2026-11-29**
+
+1.0.6 提供 Windows x64 安装包与 macOS Universal PKG，新增多设备 MIDI 输入、按设备修正旋钮步进和保持窗口隐藏。GitHub Releases 的正式安装包版本列在下方。 / The 1.0.6 desktop delivery includes a Windows x64 installer and a Universal macOS PKG. It adds multiple MIDI inputs, per-device encoder pulses and a persistent hide option. The current GitHub Release installer is listed below. [中文设置说明](docs/Install-ZH.md) · [English setup guide](docs/Install-EN.md)
 
 **GLM Tray 1.0.5 Stable · 2026-11-28**
 
@@ -46,6 +50,15 @@ Run Setup to upgrade an installed copy. Keep the preselected folder to update in
 验证环境为 Windows x64 和 Genelec GLM 5.2.0。若 GLM 与 Cubase 或 Nuendo 在启动时争用设备，请先开 GLM。本次未遍历实体控制器的所有按键，也未验证其他 GLM 版本。 / Testing used Windows x64 and Genelec GLM 5.2.0. If GLM and Cubase or Nuendo compete for a device at startup, open GLM first. Testing did not cover every physical control or other GLM versions.
 
 ## 4. 逐版本更新记录 / Version history
+
+### 1.0.6 · 2026-11-29 · 双控制器与后台窗口 / Two controllers and background windows
+
+- Windows 和 macOS 都可以把实体旋钮和 Stream Deck 的控制消息并到 GLM 的一个输入。合并默认关闭；原来只用单个控制器的用户可以直接升级。
+- Windows and macOS can route a physical encoder and Stream Deck to one GLM input. Routing is opt-in. A single controller keeps its existing direct setup after upgrade.
+- 给只发通道 1、CC21/22 值 127 的旋钮提供按设备启用的步进补零。助手在已选择的设备重新上线时恢复连接，连接本身不会发送音量或静音。
+- Per-device encoder pulses support knobs that send only value 127 on Ch 1 CC21/22. Selected devices reconnect when available without sending a level or mute command on connection.
+- 从助手收起窗口后，GLM 自行显示主界面时会被再次收起。使用「显示 GLM」可恢复正常操作。独立的音量浮窗仍由原版 GLM 的 Level Panel 设置控制。
+- When GLM reopens its main window after the helper hid it, the helper hides it again. Choose Show GLM to work in the window. Genelec GLM’s Level Panel setting controls its separate meter popup.
 
 ### 1.0.5 · 2026-11-28 · Stable · macOS 菜单栏助手 / macOS menu bar helper
 

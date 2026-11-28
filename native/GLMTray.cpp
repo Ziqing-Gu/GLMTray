@@ -16,6 +16,7 @@
 #include <shlobj.h>
 #include <winver.h>
 #include "logon-task.h"
+#include "midi-router.h"
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "uuid.lib")
 #pragma comment(lib, "version.lib")
@@ -27,10 +28,10 @@ namespace fs = std::filesystem;
 #pragma comment(lib, "gdi32.lib")
 #pragma comment(lib, "psapi.lib")
 
-constexpr wchar_t Version[] = L"1.0.5";
+constexpr wchar_t Version[] = L"1.0.6";
 constexpr wchar_t RunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr UINT TrayMessage = WM_APP + 1, WindowEvent = WM_APP + 2;
-constexpr UINT IdShow = 1, IdHide = 2, IdExit = 3, IdStartup = 4, IdMinimize = 5, IdAbout = 6;
+constexpr UINT IdShow = 1, IdHide = 2, IdExit = 3, IdStartup = 4, IdMinimize = 5, IdAbout = 6, IdKeepHidden = 7;
 constexpr UINT_PTR AttachTimer = 1;
 #ifdef GLMTRAY_TESTING
 constexpr wchar_t RunValue[] = L"GLMTray.Test";
@@ -177,7 +178,11 @@ struct DialogCheck { HWND main; DWORD pid; bool blocked; };
 BOOL CALLBACK DialogCallback(HWND window, LPARAM param) {
     auto& check = *reinterpret_cast<DialogCheck*>(param);
     DWORD pid{}; GetWindowThreadProcessId(window, &pid);
-    if (pid == check.pid && window != check.main && IsWindowVisible(window) && !Title(window).empty()) {
+    if (pid == check.pid && window != check.main && IsWindowVisible(window)) {
+        const auto title = Title(window);
+        // The passive level overlay may appear together with the main window on a MIDI change.
+        if (title.empty() || title == L"Level Panel" || title == L"GLM Level Panel" ||
+            title == L"电平面板" || title == L"电平窗口") return TRUE;
         RECT rect{}; GetWindowRect(window, &rect);
         if (rect.right > rect.left && rect.bottom > rect.top) { check.blocked = true; return FALSE; }
     }
@@ -269,6 +274,8 @@ void CALLBACK DiscoveryEvent(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWOR
 void CALLBACK TitleEvent(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD);
 void CALLBACK WinEvent(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD);
 struct App {
+    MidiRouter midi;
+    bool ownedHide{}, keepHidden = true;
     HWND controller{}, target{};
     DWORD targetPid{};
     HANDLE process{};
@@ -299,7 +306,7 @@ struct App {
             GetWindowThreadProcessId(target, &pid) && pid == targetPid;
     }
     void UpdateTray(bool add = false) {
-        std::wstring tip = L"GLM 托盘助手 1.0.5 · ";
+        std::wstring tip = L"GLM 托盘助手 1.0.6 · ";
         tip += !target ? L"等待 GLM" : IsWindowVisible(target) ? L"界面已显示" : L"已收进托盘";
         if (!add && tip == lastTip) return;
         NOTIFYICONDATAW data{}; data.cbSize = sizeof(data); data.hWnd = controller; data.uID = 1;
@@ -321,6 +328,7 @@ struct App {
         EndPending();
         for (auto hook : hooks) UnhookWinEvent(hook);
         hooks.clear(); if (process) CloseHandle(process);
+        ownedHide = false;
         process = nullptr; target = nullptr; targetPid = 0; pendingHide = false; delayPassed = false;
         if (watch) { WatchShell(true); UpdateTray(); }
     }
@@ -338,9 +346,10 @@ struct App {
             return;
         }
         EndPending();
-        if (IsWindowVisible(target)) { ShowWindowAsync(target, SW_HIDE); Log(L"Hide requested"); }
+        if (IsWindowVisible(target)) { ownedHide = true; ShowWindowAsync(target, SW_HIDE); Log(L"Hide requested"); }
     }
     void Show(bool launch) {
+        ownedHide = false;
         if (!target) { HWND found = FindMain(); if (found) Attach(found); }
         EndPending();
         if (ValidTarget()) { Restore(target, true); showOnAttach = false; }
@@ -363,9 +372,11 @@ struct App {
         AppendMenuW(menu, MF_STRING, IdHide, L"隐藏到托盘");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING | (hideOnMinimize ? MF_CHECKED : 0), IdMinimize, L"最小化时收进托盘");
+        AppendMenuW(menu, MF_STRING | (keepHidden ? MF_CHECKED : 0), IdKeepHidden, L"保持 GLM 隐藏（从托盘恢复）");
+        midi.AddMenu(menu);
         AppendMenuW(menu, MF_STRING | (StartupEnabled() ? MF_CHECKED : 0), IdStartup, L"登录 Windows 后启动助手");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(menu, MF_STRING, IdAbout, L"关于 GLM 托盘助手 1.0.5");
+        AppendMenuW(menu, MF_STRING, IdAbout, L"关于 GLM 托盘助手 1.0.6");
         AppendMenuW(menu, MF_STRING, IdExit, L"退出助手并恢复 GLM");
         POINT point{}; GetCursorPos(&point); SetForegroundWindow(controller);
         UINT command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, point.x, point.y, 0, controller, nullptr);
@@ -373,27 +384,32 @@ struct App {
         if (command) PostMessageW(controller, WM_COMMAND, command, 0);
     }
     void Command(UINT command) {
+        if (midi.Command(command)) return;
         if (command == IdShow) Show(true);
         else if (command == IdHide) Hide(true);
         else if (command == IdExit) quitting = true;
         else if (command == IdStartup) {
             if (!SetStartup(!StartupEnabled())) Balloon(L"登录任务或旧启动项未能完成更新，请检查 Windows 任务计划程序。");
+        } else if (command == IdKeepHidden) {
+            if (WritePrivateProfileStringW(L"GLMTray", L"KeepHidden", keepHidden ? L"0" : L"1", SettingsPath().c_str())) keepHidden = !keepHidden;
+            else Balloon(L"无法保存保持隐藏设置。");
         } else if (command == IdMinimize) {
             if (WritePrivateProfileStringW(L"GLMTray", L"HideOnMinimize", hideOnMinimize ? L"0" : L"1", SettingsPath().c_str()))
                 hideOnMinimize = !hideOnMinimize;
             else Balloon(L"此目录无法保存设置。请将助手放在可以写入的目录。");
         } else if (command == IdAbout) MessageBoxW(controller,
-            L"GLM 托盘助手 1.0.5\n\n双击托盘图标恢复 GLM，最小化时自动收起。\n退出助手会恢复 GLM 窗口。\n\n原生事件驱动，无后台定时轮询。", L"GLM 托盘助手", MB_OK);
+            L"GLM 托盘助手 1.0.6\n\n双击托盘图标恢复 GLM，最小化时自动收起。\n退出助手会恢复 GLM 窗口。\n\n原生事件驱动，无后台定时轮询。", L"GLM 托盘助手", MB_OK);
     }
     void OnEvent(DWORD event, HWND window) {
         if (!target) return;
         if (event == EVENT_OBJECT_DESTROY && window == target) { Detach(); return; }
         if (!ValidTarget()) { Detach(); return; }
         if (window == target && event == EVENT_SYSTEM_MINIMIZESTART && hideOnMinimize) Hide(false);
-        else if (pendingHide && delayPassed) Hide(false);
+        else if ((pendingHide && delayPassed) || (ownedHide && keepHidden && IsWindowVisible(target))) Hide(false);
         if (window == target && (event == EVENT_OBJECT_SHOW || event == EVENT_OBJECT_HIDE)) UpdateTray();
     }
     ~App() {
+        midi.Stop();
         if (ValidTarget()) Restore(target, false);
         Detach(false);
         WatchShell(false);
@@ -422,7 +438,7 @@ void CALLBACK TitleEvent(HWINEVENTHOOK hook, DWORD, HWND window, LONG object, LO
 }
 void CALLBACK WinEvent(HWINEVENTHOOK, DWORD event, HWND window, LONG object, LONG child, DWORD, DWORD) {
     if (app && app->target && window && object == OBJID_WINDOW && child == CHILDID_SELF &&
-        (window == app->target || (app->pendingHide && app->delayPassed &&
+        (window == app->target || (((app->pendingHide && app->delayPassed) || (app->keepHidden && app->ownedHide)) &&
         (event == EVENT_OBJECT_HIDE || event == EVENT_OBJECT_DESTROY || event == EVENT_SYSTEM_DIALOGEND))))
         PostMessageW(app->controller, WindowEvent, event, reinterpret_cast<LPARAM>(window));
 }
@@ -443,9 +459,10 @@ void App::Attach(HWND window) {
 }
 LRESULT CALLBACK ControllerProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     if (!app) return DefWindowProcW(window, message, wparam, lparam);
+    if (app->midi.Message(message, wparam, lparam)) return 0;
     if (message == app->taskbarCreated && app->controller) {
         app->iconAdded = false; app->UpdateTray(true);
-        if (!app->iconAdded && app->ValidTarget()) Restore(app->target, false);
+        if (!app->iconAdded && app->ValidTarget()) { app->ownedHide = false; Restore(app->target, false); }
         if (app->iconAdded && app->pendingHide && app->delayPassed) app->Hide(false);
         return 0;
     }
@@ -473,7 +490,7 @@ bool WriteInspect(const wchar_t* output) {
     HWND window = FindMain(); DWORD pid{}; GetWindowThreadProcessId(window, &pid);
     FILE* file{};
     if (_wfopen_s(&file, output, L"w, ccs=UTF-8")) return false;
-    fwprintf(file, L"{\"version\":\"1.0.5\",\"hwnd\":%llu,\"pid\":%lu,\"visible\":%s,\"minimized\":%s,\"enabled\":%s}\n",
+    fwprintf(file, L"{\"version\":\"1.0.6\",\"hwnd\":%llu,\"pid\":%lu,\"visible\":%s,\"minimized\":%s,\"enabled\":%s}\n",
         static_cast<unsigned long long>(reinterpret_cast<UINT_PTR>(window)), pid,
         IsWindowVisible(window) ? L"true" : L"false", IsIconic(window) ? L"true" : L"false", IsWindowEnabled(window) ? L"true" : L"false");
     fclose(file); return true;
@@ -485,10 +502,11 @@ LRESULT CALLBACK FixtureProc(HWND window, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_APP + 20) {
         if (wp == 1) ShowWindow(window, SW_SHOWNOACTIVATE);
         if (wp == 2) ShowWindow(window, SW_MINIMIZE);
-        if (wp == 3) {
-            fixtureDialog = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC", L"MIDI Settings Test",
+        if (wp == 3 || wp == 6) {
+            fixtureDialog = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"STATIC", wp == 3 ? L"MIDI Settings Test" : L"Level Panel",
                 WS_OVERLAPPEDWINDOW, -20000, -20000, 250, 100, window, nullptr, nullptr, nullptr);
-            ShowWindow(fixtureDialog, SW_SHOWNOACTIVATE); EnableWindow(window, FALSE);
+            ShowWindow(fixtureDialog, SW_SHOWNOACTIVATE);
+            if (wp == 3) EnableWindow(window, FALSE);
         }
         if (wp == 4) { DestroyWindow(fixtureDialog); fixtureDialog = nullptr; EnableWindow(window, TRUE); NotifyWinEvent(EVENT_SYSTEM_DIALOGEND, window, OBJID_WINDOW, CHILDID_SELF); }
         if (wp == 5) DestroyWindow(window);
@@ -548,6 +566,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int) {
         state.controller = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, ControllerClass, L"GLM Tray Controller", WS_POPUP,
             0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
         if (!state.controller) throw std::runtime_error("Controller window failed");
+        state.keepHidden = GetPrivateProfileIntW(L"GLMTray", L"KeepHidden", 1, SettingsPath().c_str()) != 0;
+        state.midi.Start(state.controller);
         state.taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
         state.icon = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(101), IMAGE_ICON,
             GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR)); state.UpdateTray(true); state.WatchShell(true);
@@ -561,7 +581,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int) {
                 return !app->target;
             }, 0);
         }
-        Log(L"Native 1.0.5 started; no periodic polling");
+        Log(L"Native 1.0.6 started; no periodic polling");
         while (!state.quitting) {
             HANDLE handles[]{state.signals[0], state.signals[1], state.signals[2], state.process};
             DWORD count = state.process ? 4 : 3;

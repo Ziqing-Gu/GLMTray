@@ -93,6 +93,17 @@ int main(int argc, const char **argv) {
         if (!hid) NSLog(@"Hide state: selected=%d observed=%d hidden=%d active=%d confirmed=%d",
                         c.target.processIdentifier, a.processIdentifier, a.hidden, a.active, hideConfirmed);
         Check(hid && !a.terminated, @"Manual hide keeps the target alive");
+        __block BOOL externalShow = NO;
+        NSNotificationCenter *center = NSWorkspace.sharedWorkspace.notificationCenter;
+        id observer = [center addObserverForName:NSWorkspaceDidUnhideApplicationNotification object:nil queue:nil
+            usingBlock:^(NSNotification *note) { if ([a isEqual:note.userInfo[NSWorkspaceApplicationKey]]) externalShow = YES; }];
+        [a unhide];
+        Check(Wait(6, ^BOOL{ return externalShow && a.hidden; }), @"An externally reopened GLM returns to the background");
+        [center removeObserver:observer];
+        Check([c showTarget] && Wait(6,^BOOL{ return !a.hidden; }), @"Explicit Show releases the background hold");
+        Spin(0.6); Check(!a.hidden, @"An intentionally shown window stays available");
+        [c hideTargetWithCompletion:nil];
+        Check(Wait(5,^BOOL{ return a.hidden; }), @"Helper owns the last hide before exit");
         [c stop];
         Check(Wait(5, ^BOOL{ return !a.hidden && !a.terminated; }), @"Stopping the controller restores only its own hide");
         [a hide]; Check(Wait(5, ^BOOL{ return a.hidden; }), @"User hides GLM independently");
@@ -108,6 +119,7 @@ int main(int argc, const char **argv) {
         [actual setObject:[prefs dictionaryForKey:@"GLMSelection"] forKey:@"GLMSelection"];
         [actual setBool:YES forKey:@"OfferedSelection"];
         [actual setBool:YES forKey:@"AutoHide"];
+        [actual setBool:YES forKey:@"MIDIEnabled"];
         [actual synchronize];
         NSRunningApplication *resident = Open(helper, NO);
         Check(resident && resident.activationPolicy == NSApplicationActivationPolicyAccessory, @"Installed release runs as a menu-bar agent");

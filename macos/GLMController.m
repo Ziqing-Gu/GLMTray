@@ -31,6 +31,7 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     NSTimer *_timer;
     BOOL _waitingForSwitch;
     BOOL _hidTarget;
+    BOOL _rehideQueued;
     NSUInteger _visibilityRequest;
 }
 @synthesize selectedURL = _selectedURL, target = _target;
@@ -39,7 +40,7 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     if ((self = [super init])) {
         _defaults = defaults;
         _delay = delay;
-        [_defaults registerDefaults:@{@"AutoHide": @YES}];
+        [_defaults registerDefaults:@{@"AutoHide": @YES, @"KeepHidden": @YES}];
         NSDictionary *selection = [_defaults dictionaryForKey:@"GLMSelection"];
         if ([selection[@"path"] isKindOfClass:NSString.class] && [selection[@"id"] isKindOfClass:NSString.class]) {
             _selectedURL = Canonical([NSURL fileURLWithPath:selection[@"path"] isDirectory:YES]);
@@ -89,7 +90,7 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     if (!_waitingForSwitch || !_target || _target.terminated) return;
     if (_target.active || [NSWorkspace.sharedWorkspace.frontmostApplication isEqual:_target]) return;
     _waitingForSwitch = NO;
-    [self hideTargetWithCompletion:nil];
+    [self hideTargetYieldingToForeground:YES completion:nil];
 }
 
 - (void)timerFired:(NSTimer *)sender {
@@ -134,6 +135,8 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
 }
 
 - (BOOL)automaticallyHide { return [_defaults boolForKey:@"AutoHide"]; }
+- (BOOL)keepHidden { return [_defaults boolForKey:@"KeepHidden"]; }
+- (void)setKeepHidden:(BOOL)value { [_defaults setBool:value forKey:@"KeepHidden"]; }
 - (NSURL *)validatedLaunchURL {
     if (!_selectedURL) return nil;
     NSBundle *bundle = [NSBundle bundleWithURL:_selectedURL];
@@ -153,16 +156,33 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     [self attachIfRunning];
 }
 - (void)activated:(NSNotification *)note {
+    if ([_target isEqual:note.userInfo[NSWorkspaceApplicationKey]] && _hidTarget && self.keepHidden && !_target.hidden)
+        [self reassertOwnedHide];
     if (_waitingForSwitch && ![_target isEqual:note.userInfo[NSWorkspaceApplicationKey]]) [self hideWhenInBackground];
+}
+- (void)reassertOwnedHide {
+    if (_rehideQueued) return;
+    _rehideQueued = YES;
+    NSRunningApplication *app = _target;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        self->_rehideQueued = NO;
+        if (self->_hidTarget && self.keepHidden && [self->_target isEqual:app] && !app.terminated && !app.hidden)
+            [self hideTargetWithCompletion:nil];
+    });
 }
 - (void)unhidden:(NSNotification *)note {
     if (![_target isEqual:note.userInfo[NSWorkspaceApplicationKey]]) return;
     [self cancelPending];
+    if (_hidTarget && self.keepHidden) { [self reassertOwnedHide]; return; }
     _visibilityRequest++;
     _hidTarget = NO;
 }
 
 - (void)hideTargetWithCompletion:(void (^)(BOOL))completion {
+    [self hideTargetYieldingToForeground:NO completion:completion];
+}
+
+- (void)hideTargetYieldingToForeground:(BOOL)yieldToForeground completion:(void (^)(BOOL))completion {
     [self cancelPending];
     NSRunningApplication *app = _target;
     if (!app || app.terminated || app.hidden) {
@@ -176,7 +196,7 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 400 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         if (request != self->_visibilityRequest || ![app isEqual:self->_target] || app.terminated) return;
         if (app.hidden) { if (completion) completion(YES); return; }
-        if (!completion && app.active) { self->_hidTarget = NO; return; }
+        if (yieldToForeground && app.active) { self->_hidTarget = NO; return; }
         [app hide];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 600 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
             if (request != self->_visibilityRequest || ![app isEqual:self->_target] || app.terminated) return;

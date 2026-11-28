@@ -2,6 +2,7 @@
 #import <ServiceManagement/ServiceManagement.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "GLMController.h"
+#import "MIDIRouter.h"
 
 static NSString *L(NSString *english, NSString *chinese) {
     return [NSLocale.preferredLanguages.firstObject hasPrefix:@"zh"] ? chinese : english;
@@ -26,7 +27,8 @@ static void Message(NSString *title, NSString *details) {
 @implementation TrayApp {
     GLMController *_glm;
     NSStatusItem *_item;
-    NSMenuItem *_status, *_show, *_hide, *_automatic, *_login;
+    NSMenuItem *_status, *_show, *_hide, *_automatic, *_hold, *_login;
+    GLMMIDIRouter *_midi;
     BOOL _choosing, _launching;
 }
 
@@ -38,6 +40,7 @@ static void Message(NSString *title, NSString *details) {
 
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     _glm = [[GLMController alloc] initWithDefaults:NSUserDefaults.standardUserDefaults delay:10.0];
+    _midi = [[GLMMIDIRouter alloc] initWithDefaults:NSUserDefaults.standardUserDefaults];
     _item = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
     NSImage *icon = [NSImage imageWithSystemSymbolName:@"hifispeaker" accessibilityDescription:@"GLM Tray"];
     if (icon) { icon.template = YES; _item.button.image = icon; }
@@ -53,6 +56,10 @@ static void Message(NSString *title, NSString *details) {
     [menu addItem:NSMenuItem.separatorItem];
     _automatic = [self item:L(@"Automatically hide GLM after launch", @"启动后自动隐藏 GLM")
                      action:@selector(toggleAutomatic:) menu:menu];
+    _hold = [self item:L(@"Keep GLM hidden until shown from this menu", @"保持 GLM 隐藏（从菜单栏恢复）")
+                 action:@selector(toggleHold:) menu:menu];
+    NSMenuItem *routing = [self item:L(@"MIDI controllers", @"MIDI 控制器") action:NULL menu:menu];
+    routing.submenu = _midi.menu;
     _login = [self item:L(@"Open GLM Tray at login", @"登录时打开助手") action:@selector(toggleLogin:) menu:menu];
     [self item:L(@"Choose Genelec GLM…", @"选择 Genelec GLM…") action:@selector(choose:) menu:menu];
     [menu addItem:NSMenuItem.separatorItem];
@@ -76,6 +83,7 @@ static void Message(NSString *title, NSString *details) {
     _show.enabled = !_launching;
     _hide.enabled = target && !target.terminated && !target.hidden;
     _automatic.state = _glm.automaticallyHide ? NSControlStateValueOn : NSControlStateValueOff;
+    _hold.state = _glm.keepHidden ? NSControlStateValueOn : NSControlStateValueOff;
     SMAppServiceStatus login = SMAppService.mainAppService.status;
     _login.state = login == SMAppServiceStatusEnabled ? NSControlStateValueOn :
                   (login == SMAppServiceStatusRequiresApproval ? NSControlStateValueMixed : NSControlStateValueOff);
@@ -132,6 +140,7 @@ static void Message(NSString *title, NSString *details) {
 }
 
 - (void)toggleAutomatic:(id)sender { _glm.automaticallyHide = !_glm.automaticallyHide; }
+- (void)toggleHold:(id)sender { _glm.keepHidden = !_glm.keepHidden; }
 
 - (void)toggleLogin:(id)sender {
     SMAppService *service = SMAppService.mainAppService;
@@ -157,7 +166,7 @@ static void Message(NSString *title, NSString *details) {
     return NO;
 }
 - (void)quit:(id)sender { [NSApp terminate:nil]; }
-- (void)applicationWillTerminate:(NSNotification *)note { [_glm stop]; }
+- (void)applicationWillTerminate:(NSNotification *)note { [_midi stop]; [_glm stop]; }
 @end
 
 int main(void) {

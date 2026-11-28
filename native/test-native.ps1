@@ -40,8 +40,23 @@ try {
     Wait-Condition { [TrayNativeProbe]::FindWindow('GLMTray.TestFixture','GLM  5.2.0 [ native self test ]') -ne [IntPtr]::Zero } 'Late main-window title discovered'
     $fixtureWindow = [TrayNativeProbe]::FindWindow('GLMTray.TestFixture','GLM  5.2.0 [ native self test ]')
     Wait-Condition { ![TrayNativeProbe]::IsWindowVisible($fixtureWindow) } 'New-process window hidden without polling'
+    Send-Fixture 1
+    Start-Sleep -Milliseconds 450
+    if ([TrayNativeProbe]::IsWindowVisible($fixtureWindow)) { throw 'Controller-triggered show escaped background mode.' }
+    $checks.Add('Externally reshown main window returns to the tray')
+    Send-Fixture 6
+    Wait-Condition { [TrayNativeProbe]::FindWindow('STATIC','Level Panel') -ne [IntPtr]::Zero } 'Passive level panel exists independently'
+    Send-Fixture 1
+    Start-Sleep -Milliseconds 450
+    if ([TrayNativeProbe]::IsWindowVisible($fixtureWindow)) { throw 'Passive meter prevented hiding the main window.' }
+    $checks.Add('An open level panel permits the main window to return to the tray')
+    Send-Fixture 4
     Invoke-Control '--show'
     Wait-Condition { [TrayNativeProbe]::IsWindowVisible($fixtureWindow) } 'IPC show restores hidden window'
+    Send-Fixture 1
+    Start-Sleep -Milliseconds 200
+    if (![TrayNativeProbe]::IsWindowVisible($fixtureWindow)) { throw 'User restore was hidden again.' }
+    $checks.Add('Explicit restore releases background mode')
     Send-Fixture 2
     Wait-Condition { ![TrayNativeProbe]::IsWindowVisible($fixtureWindow) } 'Minimize event hides immediately'
     Invoke-Control '--show'

@@ -4,6 +4,7 @@
 @property(nonatomic, readonly) NSURL *selectedURL;
 @property(nonatomic, readonly) NSRunningApplication *target;
 @property(nonatomic) BOOL automaticallyHide;
+@property(nonatomic) BOOL keepHidden;
 
 - (instancetype)initWithDefaults:(NSUserDefaults *)defaults delay:(NSTimeInterval)delay;
 - (BOOL)selectApplication:(NSURL *)url;
