@@ -1,6 +1,8 @@
 # 版本记录 / Changelog
 
-### 1.0.7 · 2026-11-29 · 调节监听时保留电平小窗 / Keep the native level panel visible
+### 1.0.7 · 2026-11-29 · Stable · 调节监听时保留电平小窗 / Keep the native level panel visible
+
+Windows 和 macOS 的 1.0.7 安装包已列为当前稳定版。上一稳定版为 1.0.5。 / Version 1.0.7 is the current stable release for Windows and macOS. The previous stable version was 1.0.5.
 
 - macOS 可在用户授予辅助功能权限后单独最小化 GLM 主窗口。原版 Level Panel 可按 GLM 的设置在右下角显示真实电平和静音状态。退出助手会恢复它收起的主窗口。
 - On macOS, Accessibility permission allows the helper to minimize the GLM main window individually. GLM can display its native level and mute panel in the chosen corner for its configured duration. Quitting the helper restores a main window that it minimized.

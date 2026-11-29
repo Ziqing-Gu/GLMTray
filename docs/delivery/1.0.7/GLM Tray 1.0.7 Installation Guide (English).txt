@@ -1,19 +1,20 @@
-﻿GLM Tray 1.0.7 Installation Guide
-Qing Audio / Ziqing Gu  |  Trial package issued November 29, 2026
+﻿GLM Tray 1.0.7 Stable Installation Guide
+Qing Audio / Ziqing Gu  |  Stable release published November 29, 2026
 
 GLM Tray manages the Genelec GLM window from the Windows notification area or the Mac menu bar. Genelec GLM continues to handle monitor levels, mute, calibration and MIDI mappings. Install and configure Genelec GLM 5 first and confirm that it can control your monitors.
 
 Choose your installer
 
-Open the folder for your operating system and extract the ZIP inside.
+Download and extract the ZIP for your operating system from the GitHub release. If you received the complete delivery folder, the same ZIP is under Windows or Mac.
+Download GLM Tray 1.0.7 Stable  https://github.com/Ziqing-Gu/GLMTray/releases/tag/v1.0.7
 
-  Windows/GLMTray-1.0.7-Windows-x64-Setup.zip
+  GLMTray-1.0.7-Windows-x64-Setup.zip
   For Windows 10 or 11 on x64. Right-click the ZIP and choose Extract All, then open GLMTray-1.0.7-Windows-x64-Setup.exe in the extracted folder. Check your system type under Settings → System → About.
 
-  Mac/GLMTray-1.0.7-macOS-Universal.zip
+  GLMTray-1.0.7-macOS-Universal.zip
   For macOS 13 or later on Apple silicon or Intel. Both use the same ZIP. Double-click it in Finder to extract GLMTray-1.0.7-macOS-Universal.pkg, then open the PKG. Apple menu → About This Mac shows your processor.
 
-Each ZIP contains a single installer for its platform. The Chinese and English installation guides are next to the Windows and Mac folders.
+Each ZIP contains one installer for its platform. The GitHub release also lists the Chinese and English installation guides. In the complete delivery folder, both guides sit beside the Windows and Mac folders.
 
 License and corresponding source
 

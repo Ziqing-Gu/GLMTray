@@ -1,19 +1,20 @@
-﻿GLM Tray 1.0.7 安装说明（中文）
-Qing Audio / Ziqing Gu　｜　试用包发布日期 2026 年 11 月 29 日
+﻿GLM Tray 1.0.7 Stable 安装说明（中文）
+Qing Audio / Ziqing Gu　｜　稳定版发布日期 2026 年 11 月 29 日
 
 GLM Tray 把 Genelec GLM 的窗口收进 Windows 通知区域或交由 Mac 菜单栏管理。音量、静音、校准和 MIDI 映射继续由原版 GLM 处理。请先安装并配置 Genelec GLM 5，确认它能控制你的监听系统。
 
 选择本机的安装包
 
-打开与你电脑系统对应的文件夹，解压其中的 ZIP。
+在 GitHub 发布页选择与你电脑系统对应的 ZIP，下载并解压。如果收到的是完整交付文件夹，可在 Windows 或 Mac 子文件夹中找到同一份 ZIP。
+下载 GLM Tray 1.0.7 Stable　https://github.com/Ziqing-Gu/GLMTray/releases/tag/v1.0.7
 
-  Windows/GLMTray-1.0.7-Windows-x64-Setup.zip
+  GLMTray-1.0.7-Windows-x64-Setup.zip
   适用于 Windows 10 或 11 的 x64 电脑。右键点按 ZIP，选择「全部提取」。打开解压后的 GLMTray-1.0.7-Windows-x64-Setup.exe。可在「设置 → 系统 → 关于 → 系统类型」确认电脑架构。
 
-  Mac/GLMTray-1.0.7-macOS-Universal.zip
+  GLMTray-1.0.7-macOS-Universal.zip
   适用于 macOS 13 或更新版本。Apple 芯片和 Intel 使用同一份压缩包。在访达双击 ZIP 解压，再打开 GLMTray-1.0.7-macOS-Universal.pkg。可在「苹果菜单 → 关于本机」查看处理器。
 
-每个压缩包只含本平台的一个安装器。两份安装说明放在 Windows 和 Mac 文件夹旁边。
+每个 ZIP 含一个平台安装器。GitHub 发布页另列中文和英文安装说明。收到完整交付文件夹时，两份说明在最外层。
 
 授权与对应源码
 
