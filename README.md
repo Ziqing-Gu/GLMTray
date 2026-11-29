@@ -24,6 +24,10 @@ GLM Tray is a utility for hiding and restoring the Genelec GLM window from the W
 
 ## 3. 最新版本下载与说明书 / Latest downloads and guides
 
+**GLM Tray 1.0.7 · 2026-11-29**
+
+macOS 可单独收起主窗口，让 Genelec 的电平小窗按设置显示。Windows 和 Mac 各有独立的测试安装包。 / macOS can now minimize the main window individually so Genelec’s level panel can follow its display settings. Windows and Mac have separate test installers. [中文说明](docs/Install-ZH.md) · [English guide](docs/Install-EN.md)
+
 **GLM Tray 1.0.6 · 2026-11-29**
 
 1.0.6 提供 Windows x64 安装包与 macOS Universal PKG，新增多设备 MIDI 输入、按设备修正旋钮步进和保持窗口隐藏。GitHub Releases 的正式安装包版本列在下方。 / The 1.0.6 desktop delivery includes a Windows x64 installer and a Universal macOS PKG. It adds multiple MIDI inputs, per-device encoder pulses and a persistent hide option. The current GitHub Release installer is listed below. [中文安装说明](docs/delivery/1.0.6/GLM%20Tray%201.0.6%20%E5%AE%89%E8%A3%85%E8%AF%B4%E6%98%8E%EF%BC%88%E4%B8%AD%E6%96%87%EF%BC%89.txt) · [English installation guide](docs/delivery/1.0.6/GLM%20Tray%201.0.6%20Installation%20Guide%20%28English%29.txt) · [对应源码 / Build source](https://github.com/Ziqing-Gu/GLMTray/tree/f7a6095cdbc9ae5d0acbf242b5d1e9f62ce87a44) · [Mac 双架构验证 / Native Mac tests](https://github.com/Ziqing-Gu/GLMTray/actions/runs/46169958757)
@@ -50,6 +54,13 @@ Run Setup to upgrade an installed copy. Keep the preselected folder to update in
 验证环境为 Windows x64 和 Genelec GLM 5.2.0。若 GLM 与 Cubase 或 Nuendo 在启动时争用设备，请先开 GLM。本次未遍历实体控制器的所有按键，也未验证其他 GLM 版本。 / Testing used Windows x64 and Genelec GLM 5.2.0. If GLM and Cubase or Nuendo compete for a device at startup, open GLM first. Testing did not cover every physical control or other GLM versions.
 
 ## 4. 逐版本更新记录 / Version history
+
+### 1.0.7 · 2026-11-29 · 调节监听时保留电平小窗 / Keep the native level panel visible
+
+- macOS 可在用户授予辅助功能权限后单独最小化 GLM 主窗口。原版 Level Panel 可按 GLM 的设置在右下角显示真实电平和静音状态。退出助手会恢复它收起的主窗口。
+- On macOS, Accessibility permission allows the helper to minimize the GLM main window individually. GLM can display its native level and mute panel in the chosen corner for its configured duration. Quitting the helper restores a main window that it minimized.
+- 只能整应用隐藏时，GLM 自行弹出后会保留约两秒，经助手转发的后续控制会重新计时。Windows 继续只隐藏主窗口。本版沿用 1.0.6 的 MIDI 映射和多输入设置。
+- When only app-wide hiding is available and GLM reappears, the helper waits about two seconds. Each control forwarded during that interval restarts the wait. Windows continues to hide just the main window. Both platforms retain the 1.0.6 MIDI mappings and multi-input setup.
 
 ### 1.0.6 · 2026-11-29 · 双控制器与后台窗口 / Two controllers and background windows
 

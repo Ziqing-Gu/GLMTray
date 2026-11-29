@@ -1,4 +1,5 @@
 #import <AppKit/AppKit.h>
+#import <ApplicationServices/ApplicationServices.h>
 #import <ServiceManagement/ServiceManagement.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "GLMController.h"
@@ -27,7 +28,7 @@ static void Message(NSString *title, NSString *details) {
 @implementation TrayApp {
     GLMController *_glm;
     NSStatusItem *_item;
-    NSMenuItem *_status, *_show, *_hide, *_automatic, *_hold, *_login;
+    NSMenuItem *_status, *_show, *_hide, *_automatic, *_hold, *_access, *_login;
     GLMMIDIRouter *_midi;
     BOOL _choosing, _launching;
 }
@@ -41,6 +42,8 @@ static void Message(NSString *title, NSString *details) {
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     _glm = [[GLMController alloc] initWithDefaults:NSUserDefaults.standardUserDefaults delay:10.0];
     _midi = [[GLMMIDIRouter alloc] initWithDefaults:NSUserDefaults.standardUserDefaults];
+    __weak GLMController *controller = _glm;
+    _midi.onControlForwarded = ^{ [controller routedControlDidChange]; };
     _item = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
     NSImage *icon = [NSImage imageWithSystemSymbolName:@"hifispeaker" accessibilityDescription:@"GLM Tray"];
     if (icon) { icon.template = YES; _item.button.image = icon; }
@@ -58,6 +61,8 @@ static void Message(NSString *title, NSString *details) {
                      action:@selector(toggleAutomatic:) menu:menu];
     _hold = [self item:L(@"Keep GLM hidden until shown from this menu", @"保持 GLM 隐藏（从菜单栏恢复）")
                  action:@selector(toggleHold:) menu:menu];
+    _access = [self item:L(@"Allow hiding only the main window…", @"允许只收起 GLM 主窗口…")
+                  action:@selector(requestWindowAccess:) menu:menu];
     NSMenuItem *routing = [self item:L(@"MIDI controllers", @"MIDI 控制器") action:NULL menu:menu];
     routing.submenu = _midi.menu;
     _login = [self item:L(@"Open GLM Tray at login", @"登录时打开助手") action:@selector(toggleLogin:) menu:menu];
@@ -75,13 +80,18 @@ static void Message(NSString *title, NSString *details) {
 
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     NSRunningApplication *target = _glm.target;
+    BOOL inBackground = target && !target.terminated && _glm.inBackground;
     if (!_glm.selectedURL) _status.title = L(@"Choose GLM to get started", @"请先选择原版 GLM");
     else if (!target || target.terminated) _status.title = L(@"Waiting for GLM", @"正在等待 GLM 启动");
-    else if (target.hidden) _status.title = L(@"GLM is hidden", @"GLM 已在后台运行");
+    else if (inBackground) _status.title = L(@"GLM is hidden", @"GLM 已在后台运行");
     else _status.title = L(@"GLM is visible", @"GLM 窗口已显示");
     _show.title = target && !target.terminated ? L(@"Show GLM", @"显示 GLM") : L(@"Open GLM…", @"打开 GLM…");
     _show.enabled = !_launching;
-    _hide.enabled = target && !target.terminated && !target.hidden;
+    _hide.enabled = target && !target.terminated && !inBackground;
+    BOOL allowed = AXIsProcessTrusted();
+    _access.enabled = !allowed;
+    _access.title = allowed ? L(@"Main-window access granted", @"已获准单独收起主窗口")
+                            : L(@"Allow hiding only the main window…", @"允许只收起 GLM 主窗口…");
     _automatic.state = _glm.automaticallyHide ? NSControlStateValueOn : NSControlStateValueOff;
     _hold.state = _glm.keepHidden ? NSControlStateValueOn : NSControlStateValueOff;
     SMAppServiceStatus login = SMAppService.mainAppService.status;
@@ -137,6 +147,11 @@ static void Message(NSString *title, NSString *details) {
         if (!hidden) Message(L(@"Could not hide GLM", @"无法隐藏 GLM"),
             L(@"Finish any open dialog in GLM and try again.", @"请先处理 GLM 中的对话框，再试一次。"));
     }];
+}
+
+- (void)requestWindowAccess:(id)sender {
+    NSDictionary *options = @{(__bridge NSString *)kAXTrustedCheckOptionPrompt: @YES};
+    AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
 }
 
 - (void)toggleAutomatic:(id)sender { _glm.automaticallyHide = !_glm.automaticallyHide; }

@@ -1,7 +1,9 @@
 #import <AppKit/AppKit.h>
+#import <ApplicationServices/ApplicationServices.h>
 #import <libproc.h>
 #import <sys/resource.h>
 #import "../GLMController.h"
+#import "../GLMMainWindow.h"
 
 static NSMutableArray<NSString *> *checks;
 static void Check(BOOL ok, NSString *name) {
@@ -19,6 +21,32 @@ static BOOL Wait(NSTimeInterval timeout, BOOL (^check)(void)) {
 }
 
 static void Spin(NSTimeInterval duration) { [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:duration]]; }
+static NSDictionary *PanelState(NSRunningApplication *app, NSString *action) {
+    NSString *request = NSUUID.UUID.UUIDString;
+    NSString *file = [NSString stringWithFormat:@"glmtray-panel-%d.json", app.processIdentifier];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:file];
+    [NSDistributedNotificationCenter.defaultCenter postNotificationName:@"org.qingaudio.GLMTray.TestPanel"
+        object:[@(app.processIdentifier) stringValue] userInfo:@{@"action": action, @"id": request} deliverImmediately:YES];
+    __block NSDictionary *state = nil;
+    BOOL received = Wait(4, ^BOOL{
+        NSData *reply = [NSData dataWithContentsOfFile:path];
+        state = reply ? [NSJSONSerialization JSONObjectWithData:reply options:0 error:NULL] : nil;
+        return [state[@"id"] isEqual:request];
+    });
+    if (!received) { NSLog(@"Fixture failed to answer %@", action); exit(1); }
+    return state;
+}
+
+static void CheckExternalAX(NSRunningApplication *app) {
+    PanelState(app, @"identify");
+    PanelState(app, @"panel");
+    GLMMainWindow *main = [[GLMMainWindow alloc] initWithPID:app.processIdentifier onChange:nil];
+    Check([main minimize] == GLMWindowMinimized && main.ownsMinimize, @"Public Accessibility minimizes the separate fixture's main window");
+    Spin(2.15);
+    NSDictionary *state = PanelState(app, @"read");
+    Check([state[@"mainMinimized"] boolValue] && [state[@"panel"] boolValue], @"The second process still displays its own panel while minimized");
+    Check([main restoreForUser:NO] && Wait(4, ^BOOL{ return !main.minimized; }), @"Public Accessibility restores only the main window");
+}
 static NSRunningApplication *Open(NSURL *url, BOOL activate) {
     __block NSRunningApplication *result = nil;
     __block BOOL finished = NO;
@@ -97,11 +125,17 @@ int main(int argc, const char **argv) {
         NSNotificationCenter *center = NSWorkspace.sharedWorkspace.notificationCenter;
         id observer = [center addObserverForName:NSWorkspaceDidUnhideApplicationNotification object:nil queue:nil
             usingBlock:^(NSNotification *note) { if ([a isEqual:note.userInfo[NSWorkspaceApplicationKey]]) externalShow = YES; }];
-        [a unhide];
-        Check(Wait(6, ^BOOL{ return externalShow && a.hidden; }), @"An externally reopened GLM returns to the background");
+        Check([PanelState(a, @"panel")[@"panel"] boolValue], @"External wake displays the independent native level panel");
+        Spin(1.10);
+        Check(externalShow && [PanelState(a, @"read")[@"panel"] boolValue], @"The native level panel remains visible after the first second");
+        [c routedControlDidChange];
+        Spin(1.05);
+        Check([PanelState(a, @"read")[@"panel"] boolValue], @"A routed control extends panel visibility beyond the original two seconds");
+        Check(Wait(4, ^BOOL{ return a.hidden; }), @"Fallback returns GLM to the background after the last control");
         [center removeObserver:observer];
+        PanelState(a, @"panel");
         Check([c showTarget] && Wait(6,^BOOL{ return !a.hidden; }), @"Explicit Show releases the background hold");
-        Spin(0.6); Check(!a.hidden, @"An intentionally shown window stays available");
+        Spin(2.25); Check(!a.hidden, @"Explicit Show cancels an outstanding panel timer");
         [c hideTargetWithCompletion:nil];
         Check(Wait(5,^BOOL{ return a.hidden; }), @"Helper owns the last hide before exit");
         [c stop];
@@ -111,6 +145,8 @@ int main(int argc, const char **argv) {
         Check([c.target isEqual:a], @"Selection persists and attaches to an already running app");
         [c stop]; Spin(0.4);
         Check(a.hidden, @"A previously hidden app stays hidden on helper exit");
+        BOOL externalAX = AXIsProcessTrusted();
+        if (externalAX) CheckExternalAX(a);
         End(a);
 
         // Exercise the installed release binary through Launch Services with the same preferences the picker writes.
@@ -127,6 +163,10 @@ int main(int argc, const char **argv) {
               @"Starting the installed helper leaves GLM stopped");
         a = Open(fixture, NO);
         Check(a != nil && Open(finderURL, YES) != nil && Wait(22, ^BOOL{ return a.hidden; }), @"Installed release automatically hides GLM");
+        Check([PanelState(a, @"panel")[@"panel"] boolValue], @"An external adjustment opens the panel with the installed helper running");
+        Spin(1.15);
+        Check([PanelState(a, @"read")[@"panel"] boolValue], @"The installed helper gives the panel time to be read");
+        Check(Wait(5, ^BOOL{ return a.hidden; }), @"The installed helper returns to the background after feedback");
         pid_t pid = resident.processIdentifier;
         NSDictionary *idle = MeasureIdle(pid);
         NSRunningApplication *reopened = Open(helper, YES);
@@ -137,7 +177,7 @@ int main(int argc, const char **argv) {
         End(resident);
         Check(Wait(5, ^BOOL{ return !a.hidden && !a.terminated; }), @"Quitting the installed helper restores GLM without terminating it");
         End(a);
-        NSDictionary *report = @{@"passed": @YES, @"checks": checks, @"idle": idle,
+        NSDictionary *report = @{@"passed": @YES, @"checks": checks, @"idle": idle, @"externalAXVerified": @(externalAX),
             @"version": [[NSBundle bundleWithURL:helper] objectForInfoDictionaryKey:@"CFBundleShortVersionString"],
             @"platform": NSProcessInfo.processInfo.operatingSystemVersionString,
             @"commit": NSProcessInfo.processInfo.environment[@"GITHUB_SHA"] ?: @"local"};

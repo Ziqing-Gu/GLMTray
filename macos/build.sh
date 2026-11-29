@@ -11,8 +11,8 @@ mkdir -p "$app/Contents/MacOS" "$res" "$tmp/GLMTray.iconset"
 cp "$root/macos/Info.plist" "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 xcrun clang -arch arm64 -arch x86_64 -mmacosx-version-min=13.0 -fobjc-arc -fblocks -O2 \
-  -Wall -Wextra -Werror -Wno-unused-parameter "$root/macos/App.m" "$root/macos/GLMController.m" "$root/macos/MIDIRouter.m" \
-  -framework AppKit -framework CoreMIDI -framework ServiceManagement -framework UniformTypeIdentifiers -o "$app/Contents/MacOS/GLMTray"
+  -Wall -Wextra -Werror -Wno-unused-parameter "$root/macos/App.m" "$root/macos/GLMController.m" "$root/macos/GLMMainWindow.m" "$root/macos/MIDIRouter.m" \
+  -framework AppKit -framework ApplicationServices -framework CoreMIDI -framework ServiceManagement -framework UniformTypeIdentifiers -o "$app/Contents/MacOS/GLMTray"
 strip -x "$app/Contents/MacOS/GLMTray"
 # The shared Windows icon contains a lossless 256 px PNG of the original green monitor.
 python3 - "$root/native/GLMTray.ico" "$tmp/master.png" <<'PY'

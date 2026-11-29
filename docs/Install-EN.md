@@ -1,12 +1,14 @@
-# GLM Tray 1.0.6 · Installation and use
+# GLM Tray 1.0.7 · Installation and use
 
 ## macOS 13 or later · Apple silicon and Intel
 
-1. Open `Mac/GLMTray-1.0.6-macOS-Universal.pkg` from the combined ZIP and follow Installer. The same file supports both processors. It installs `/Applications/GLM Tray.app`. Quit a running copy of the helper from its menu before upgrading.
+1. Extract the ZIP inside `Mac`, open `GLMTray-1.0.7-macOS-Universal.pkg` and follow Installer. The same file supports both processors. It installs `/Applications/GLM Tray.app`. Quit a running copy of the helper from its menu before upgrading.
 2. Open **GLM Tray** from Applications. On first use, select the **Genelec GLM application** you use for monitoring. If you move that app, select it again from the menu. The helper starts Genelec GLM only when you explicitly choose **Open GLM**.
 3. Use the speaker in the menu bar to hide or show GLM. Automatic hiding is enabled initially. About ten seconds after attaching to GLM, the helper hides it when another app is frontmost. You can keep using a foreground settings or calibration window. A manually restored window stays visible until you hide it again or restart GLM.
 4. Select **Open GLM Tray at login**. macOS may ask for approval under System Settings → General → Login Items. You can also add the installed helper under Open at Login. The helper waits for GLM to start normally.
 5. Quitting the helper restores a window it hid. The helper lives in the menu bar. The running Genelec application retains its own Dock icon. GLM continues to handle the existing MIDI mapping, monitor level and mute.
+
+**Keep the level panel visible.** In Genelec GLM → Settings → Level Panel, choose a display duration under Visible and set Position to Right Bottom. In the helper choose **Allow hiding only the main window…**, enable GLM Tray under System Settings → Privacy & Security → Accessibility, then choose **Show GLM** and **Hide GLM** once. When the helper can minimize the main window, GLM displays its own level and mute feedback for the duration you selected. If only app-wide hiding is available and GLM reappears, the helper waits about two seconds before hiding it again. Each control forwarded during that interval restarts the wait. The main window may also be visible briefly.
 
 **First installation and security.** The PKG has no Developer ID Installer signature. The app has an ad hoc signature and has not been notarized by Apple. Gatekeeper may block a downloaded copy. Verify the source and follow your own or your organization's security policy. [Apple guidance on safely opening apps](https://support.apple.com/en-us/102445)
 
@@ -14,7 +16,7 @@
 
 ## Windows 10/11 x64
 
-Run `GLMTray-1.0.6-Windows-x64-Setup.exe`. This unsigned installer installs for the current Windows account. A first install defaults to the user's programs folder. On the destination page, browse to any dedicated folder you can write to. Install and configure Genelec GLM 5 and your monitors separately.
+Extract the ZIP inside `Windows` and run `GLMTray-1.0.7-Windows-x64-Setup.exe`. This unsigned installer installs for the current Windows account. A first install defaults to the user's programs folder. On the destination page, browse to any dedicated folder you can write to. Install and configure Genelec GLM 5 and your monitors separately.
 
 **Upgrade an installed copy.** Setup selects the previous installation directory by default. Keep it to update in place, or browse to a different folder to move. For a move, Setup verifies the new files, transfers the sign-in preference and applicable shortcuts, then runs the old helper's uninstaller. If the installed helper was running, Setup briefly closes it and starts the installed version again. Genelec GLM can stay open. Portable copies run from any writable folder. Exit a separate portable instance yourself before upgrading.
 
@@ -35,6 +37,6 @@ A single controller can keep using its existing GLM mapping after the upgrade. T
 3. In Genelec GLM → Settings → MIDI Settings change **MIDI input device** to `GLM Tray MIDI`, the IAC input containing `GLM Tray Bus` on Mac, or `GLM Tray MIDI (B)` on Windows with paired ports. Keep **MIDI output device** pointed at the device that receives display or LED feedback. Sending it back into the same loopback can create a feedback loop.
 4. Under **MIDI controllers → Input devices (select multiple)** in the helper, select the physical controller and `Stream Deck MIDI`. At the current listening level, try mute and restore once from each. Windows reports an input in use if another app holds it exclusively. Release it in GLM or the DAW, then choose **Reconnect devices**. A previously selected device with a unique name rejoins when it comes online.
 5. **If the knob moves only once or never steps**, check GLM’s MIDI log. If each detent only sends Ch 1 `CC22=127` or `CC21=127`, select only that controller under **Encoder pulses (Ch 1, CC21/22)**. Each 127 gains a matching 0 so the next detent can register. Keep the existing step size, volume-up CC22 and volume-down CC21 in GLM. Absolute CC20 volume, other channels and Stream Deck buttons keep their mappings. To return to direct control, disable routing and reselect the physical input in GLM.
-6. **If mute brings the main window forward**, enable **Keep GLM hidden** in the helper and hide GLM from its menu. Choose **Show GLM** when you want to adjust it. To suppress a separate level popup, change **Settings → Level Panel** in Genelec GLM. If Stream Deck buttons work after login but their displays stay blank, check the feedback output in GLM and the receiving port in the Stream Deck plugin. Input routing handles control messages going to GLM.
+6. **If mute brings the main window forward**, enable **Keep GLM hidden** in the helper and hide GLM from its menu. Choose **Show GLM** when you want to adjust it. Use **Settings → Level Panel** in Genelec GLM to set the duration and position of its separate level and mute display. If Stream Deck buttons work after login but their displays stay blank, check the feedback output in GLM and the receiving port in the Stream Deck plugin. Input routing handles control messages going to GLM.
 
 This independent Qing Audio utility is unaffiliated with Genelec. Use and distribution are governed by the included Qing Audio Non-Commercial Source-Share License 1.0.

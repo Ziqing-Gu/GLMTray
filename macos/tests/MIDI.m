@@ -44,6 +44,8 @@ int main(int argc,const char **argv){
         Check(MIDISourceCreateWithProtocol(fixture,CFSTR("Test Encoder"),kMIDIProtocol_1_0,&encoder)==noErr &&
               MIDISourceCreateWithProtocol(fixture,CFSTR("Test Stream Deck"),kMIDIProtocol_1_0,&deck)==noErr,@"Two real Core MIDI virtual inputs created");
         GLMMIDIRouter *router=[[GLMMIDIRouter alloc] initWithDefaults:defaults];
+        __block NSUInteger controlCount=0;
+        router.onControlForwarded=^{ controlCount++; };
         Check(!router.enabled && !Find(@"GLM Tray MIDI"),@"Default installation leaves MIDI routing off");
         router.enabled=YES;
         [router setMode:2 forSource:Display(encoder)];[router setMode:1 forSource:Display(deck)];
@@ -57,8 +59,11 @@ int main(int argc,const char **argv){
                     for(UInt32 j=0;j<p->wordCount;j++){UInt32 word=p->words[j];
                         if ((word >> 28) == 2) dispatch_async(dispatch_get_main_queue(),^{[messages addObject:@(word)];});}
             })==noErr && MIDIPortConnectSource(monitor,merged,NULL)==noErr,@"Independent receiver connects to the merged input");
-        Spin(0.4);Send(encoder,0x20b0167f);Send(encoder,0x20b0167f);
+        Spin(0.4);
+        Check(controlCount==0,@"Opening MIDI devices does not extend the panel timer");
+        Send(encoder,0x20b0167f);Send(encoder,0x20b0167f);
         Expect(@[@0x20b0167f,@0x20b01600,@0x20b0167f,@0x20b01600],@"Two repeated knob detents become two complete CC22 pulses");
+        Check(controlCount==2,@"Each forwarded detent reports one adjustment to the panel controller");
         Send(encoder,0x20b0157f);Expect(@[@0x20b0157f,@0x20b01500],@"Opposite direction retains CC21");
         Send(deck,0x20b0167f);Expect(@[@0x20b0167f],@"Stream Deck passes unchanged through the same GLM input");
         Send(encoder,0x20b01440);Send(encoder,0x20b1167f);Send(encoder,0x2090197f);

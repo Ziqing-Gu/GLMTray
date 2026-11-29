@@ -75,8 +75,9 @@ static NSString *const BusName=@"GLM Tray Bus";
     MIDIEventList list;
     MIDIEventPacket *p=MIDIEventListInit(&list,kMIDIProtocol_1_0);
     if(!MIDIEventListAdd(&list,sizeof list,p,0,count,messages))return;
-    if(_virtual) MIDIReceivedEventList(_virtual,&list);
-    if(_out && _bus) MIDISendEventList(_out,_bus,&list);
+    BOOL sent = _virtual && MIDIReceivedEventList(_virtual, &list) == noErr;
+    if (_out && _bus && MIDISendEventList(_out, _bus, &list) == noErr) sent = YES;
+    if (sent && _onControlForwarded) _onControlForwarded();
 }
 - (void)requestRefresh {
     if(_refreshPending || !_client || !_enabled)return;

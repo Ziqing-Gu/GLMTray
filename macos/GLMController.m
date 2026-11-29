@@ -1,4 +1,7 @@
 #import "GLMController.h"
+#import "GLMMainWindow.h"
+
+static const NSTimeInterval PanelGrace = 2.0;
 
 static NSURL *Canonical(NSURL *url) {
     return url.URLByStandardizingPath.URLByResolvingSymlinksInPath;
@@ -31,7 +34,8 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     NSTimer *_timer;
     BOOL _waitingForSwitch;
     BOOL _hidTarget;
-    BOOL _rehideQueued;
+    GLMMainWindow *_mainWindow;
+    NSTimer *_panelTimer;
     NSUInteger _visibilityRequest;
 }
 @synthesize selectedURL = _selectedURL, target = _target;
@@ -65,16 +69,20 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     [_timer invalidate];
     _timer = nil;
     _waitingForSwitch = NO;
+    [_panelTimer invalidate];
+    _panelTimer = nil;
 }
 
 - (void)restoreOwnedHide {
     [self cancelPending];
     _visibilityRequest++;
-    if (_hidTarget && _target.hidden && !_target.terminated && ![_target unhide]) {
+    BOOL restoreApp = _hidTarget && _target.hidden && !_target.terminated;
+    _hidTarget = NO;
+    [_mainWindow restoreForUser:NO];
+    if (restoreApp && ![_target unhide]) {
         // AppKit can decline unhide for a background caller. Activate the existing process only.
         [self activateTarget];
     }
-    _hidTarget = NO;
 }
 
 - (BOOL)activateTarget {
@@ -111,6 +119,10 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     if (![self matches:app] || [_target isEqual:app]) return;
     [self restoreOwnedHide];
     _target = app;
+    __weak GLMController *weakSelf = self;
+    _mainWindow = [[GLMMainWindow alloc] initWithPID:app.processIdentifier onChange:^{
+        [weakSelf mainWindowChanged];
+    }];
     [self scheduleAutomaticHide];
 }
 
@@ -127,6 +139,7 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     if (!LooksLikeGLM(bundle)) return NO;
     [self restoreOwnedHide];
     _target = nil;
+    _mainWindow = nil;
     _bundleID = [bundle.bundleIdentifier copy];
     _selectedURL = location;
     [_defaults setObject:@{@"path": location.path, @"id": _bundleID} forKey:@"GLMSelection"];
@@ -136,7 +149,16 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
 
 - (BOOL)automaticallyHide { return [_defaults boolForKey:@"AutoHide"]; }
 - (BOOL)keepHidden { return [_defaults boolForKey:@"KeepHidden"]; }
-- (void)setKeepHidden:(BOOL)value { [_defaults setBool:value forKey:@"KeepHidden"]; }
+- (void)setKeepHidden:(BOOL)value {
+    [_defaults setBool:value forKey:@"KeepHidden"];
+    if (!value && _panelTimer) {
+        [self cancelPending];
+        _visibilityRequest++;
+        if (!_target.hidden) _hidTarget = NO;
+    }
+}
+- (BOOL)inBackground { return _target.hidden || _mainWindow.minimized; }
+- (void)mainWindowChanged { [_mainWindow maintainMinimize:self.keepHidden]; }
 - (NSURL *)validatedLaunchURL {
     if (!_selectedURL) return nil;
     NSBundle *bundle = [NSBundle bundleWithURL:_selectedURL];
@@ -152,30 +174,53 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     if (![_target isEqual:note.userInfo[NSWorkspaceApplicationKey]]) return;
     [self cancelPending];
     _hidTarget = NO;
+    _mainWindow = nil;
     _target = nil;
     [self attachIfRunning];
 }
 - (void)activated:(NSNotification *)note {
-    if ([_target isEqual:note.userInfo[NSWorkspaceApplicationKey]] && _hidTarget && self.keepHidden && !_target.hidden)
-        [self reassertOwnedHide];
-    if (_waitingForSwitch && ![_target isEqual:note.userInfo[NSWorkspaceApplicationKey]]) [self hideWhenInBackground];
+    if ([_target isEqual:note.userInfo[NSWorkspaceApplicationKey]]) {
+        [self mainWindowChanged];
+        if (_hidTarget && self.keepHidden && !_target.hidden) [self allowPanelToDisplay];
+    } else if (_waitingForSwitch) {
+        [self hideWhenInBackground];
+    }
 }
-- (void)reassertOwnedHide {
-    if (_rehideQueued) return;
-    _rehideQueued = YES;
-    NSRunningApplication *app = _target;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        self->_rehideQueued = NO;
-        if (self->_hidTarget && self.keepHidden && [self->_target isEqual:app] && !app.terminated && !app.hidden)
-            [self hideTargetWithCompletion:nil];
-    });
+
+// App-wide hiding is the fallback when GLM's main window cannot be minimized.
+// Let the native panel remain visible and invalidate retries from the previous hide.
+- (void)allowPanelToDisplay {
+    if (_panelTimer) {
+        [self routedControlDidChange];
+        return;
+    }
+    _visibilityRequest++;
+    _panelTimer = [NSTimer timerWithTimeInterval:PanelGrace target:self selector:@selector(panelTimeElapsed:)
+                                       userInfo:nil repeats:NO];
+    [NSRunLoop.mainRunLoop addTimer:_panelTimer forMode:NSRunLoopCommonModes];
 }
+
+- (void)routedControlDidChange {
+    if (_panelTimer) _panelTimer.fireDate = [NSDate dateWithTimeIntervalSinceNow:PanelGrace];
+}
+
+- (void)panelTimeElapsed:(NSTimer *)timer {
+    if (timer != _panelTimer) return;
+    _panelTimer = nil;
+    if (_hidTarget && self.keepHidden && _target && !_target.hidden && !_target.terminated)
+        [self hideTargetWithCompletion:nil];
+}
+
 - (void)unhidden:(NSNotification *)note {
     if (![_target isEqual:note.userInfo[NSWorkspaceApplicationKey]]) return;
+    if (_hidTarget && self.keepHidden) {
+        [self allowPanelToDisplay];
+        return;
+    }
     [self cancelPending];
-    if (_hidTarget && self.keepHidden) { [self reassertOwnedHide]; return; }
     _visibilityRequest++;
     _hidTarget = NO;
+    [self mainWindowChanged];
 }
 
 - (void)hideTargetWithCompletion:(void (^)(BOOL))completion {
@@ -190,6 +235,16 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
         return;
     }
     NSUInteger request = ++_visibilityRequest;
+    GLMWindowResult result = [_mainWindow minimize];
+    if (result == GLMWindowMinimized) {
+        _hidTarget = NO;
+        if (completion) completion(YES);
+        return;
+    }
+    if (result == GLMWindowHasDialog) {
+        if (completion) completion(NO);
+        return;
+    }
     _hidTarget = YES;
     [app hide];
     // Workspace visibility is a run-loop snapshot. Confirm the transition after AppKit delivers it.
@@ -212,7 +267,8 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     if (!_target || _target.terminated) return NO;
     _hidTarget = NO;
     BOOL unhidden = !_target.hidden || [_target unhide];
-    if ([self activateTarget] && unhidden) return YES;
+    BOOL restored = [_mainWindow restoreForUser:YES];
+    if ([self activateTarget] && unhidden && restored) return YES;
     // A user explicitly asked to show GLM. Launch Services routes a reopen to this installation.
     NSURL *url = [self validatedLaunchURL];
     if (!url || ![self matches:_target]) return NO;
@@ -226,6 +282,7 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
 - (void)stop {
     [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
     [self restoreOwnedHide];
+    _mainWindow = nil;
     _target = nil;
 }
 @end
