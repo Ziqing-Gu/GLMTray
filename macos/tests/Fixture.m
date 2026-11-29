@@ -31,6 +31,16 @@
         [_panel orderFrontRegardless];
     } else if ([action isEqual:@"identify"]) {
         _window.title = @"GLM  5.2.0 [ studio.sam ]";
+    } else if ([action isEqual:@"switchAway"]) {
+        NSRunningApplication *finder = [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.finder"].firstObject;
+        if (finder) {
+            if (@available(macOS 14.0, *)) {
+                [NSApp yieldActivationToApplication:finder];
+                [finder activateWithOptions:NSApplicationActivateAllWindows];
+            } else {
+                [finder activateWithOptions:NSApplicationActivateAllWindows | NSApplicationActivateIgnoringOtherApps];
+            }
+        }
     }
     NSDictionary *state = @{@"id": note.userInfo[@"id"], @"panel": @(_panel.visible && !NSApp.hidden),
                             @"mainMinimized": @(_window.miniaturized), @"hidden": @(NSApp.hidden)};

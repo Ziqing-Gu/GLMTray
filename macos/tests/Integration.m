@@ -78,9 +78,18 @@ static NSRunningApplication *Open(NSURL *url, BOOL activate) {
     return result;
 }
 
-static BOOL SwitchToFinder(NSURL *url) {
-    NSRunningApplication *finder = Open(url, YES);
-    return finder && Wait(5, ^BOOL{ return [NSWorkspace.sharedWorkspace.frontmostApplication isEqual:finder]; });
+static BOOL SwitchAway(NSRunningApplication *fixture, NSURL *finderURL) {
+    if (!fixture || !Open(finderURL, YES)) return NO;
+    // macOS 14+ lets the foreground app yield focus. A background test driver cannot promise
+    // that Finder itself will be chosen when another app is already in the foreground.
+    PanelState(fixture, @"switchAway");
+    BOOL background = Wait(6, ^BOOL{
+        NSRunningApplication *front = NSWorkspace.sharedWorkspace.frontmostApplication;
+        return front && front.processIdentifier != fixture.processIdentifier;
+    });
+    if (!background) NSLog(@"Focus after switch: foreground %@, fixture %d, active %d",
+        NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier, fixture.processIdentifier, fixture.active);
+    return background;
 }
 
 static void End(NSRunningApplication *app) {
@@ -141,7 +150,7 @@ int main(int argc, const char **argv) {
         Spin(1.2);
         Check(!a.hidden, @"Automatic hide leaves foreground GLM available");
         NSURL *finderURL = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:@"com.apple.finder"];
-        Check(finderURL != nil && SwitchToFinder(finderURL), @"Switches away from the GLM fixture");
+        Check(finderURL != nil && SwitchAway(a, finderURL), @"Switches away from the GLM fixture");
         Check(Wait(8, ^BOOL{ return a.hidden; }), @"A launch-time unhide preserves automatic hide when switching away");
         Check([c showTarget] && Wait(6, ^BOOL{ return !a.hidden; }), @"Show restores the running GLM process");
         Spin(1.1);
@@ -204,18 +213,19 @@ int main(int argc, const char **argv) {
         Check([NSRunningApplication runningApplicationsWithBundleIdentifier:[NSBundle bundleWithURL:fixture].bundleIdentifier].count == 0,
               @"Starting the installed helper leaves GLM stopped");
         a = Open(fixture, NO);
-        Check(a != nil && SwitchToFinder(finderURL) && Wait(22, ^BOOL{ return a.hidden; }), @"Installed release automatically hides GLM");
+        Check(SwitchAway(a, finderURL) && Wait(22, ^BOOL{ return a.hidden; }), @"Installed release automatically hides GLM");
         Check(WakeWithPanel(a), @"An external adjustment opens the panel with the installed helper running");
         Spin(1.15);
         Check([PanelState(a, @"read")[@"panel"] boolValue], @"The installed helper gives the panel time to be read");
         Check(Wait(5, ^BOOL{ return a.hidden; }), @"The installed helper returns to the background after feedback");
         pid_t pid = resident.processIdentifier;
         NSDictionary *idle = MeasureIdle(pid);
+        NSLog(@"Installed helper idle measurement: %@", idle);
         NSRunningApplication *reopened = Open(helper, YES);
         Check(reopened.processIdentifier == pid && Wait(6, ^BOOL{ return !a.hidden; }), @"Reopening the installed helper shows GLM with one running helper");
         End(a);
         a = Open(fixture, NO);
-        Check(a && SwitchToFinder(finderURL), @"Finder is frontmost after relaunching the fixture");
+        Check(SwitchAway(a, finderURL), @"The relaunched fixture has yielded focus to another app");
         BOOL followed = Wait(22, ^BOOL{ return a.hidden; });
         if (!followed) NSLog(@"Replacement process %d, active %d, foreground %@, resident alive %d, fixture %@",
             a.processIdentifier, a.active, NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier,
@@ -232,7 +242,6 @@ int main(int argc, const char **argv) {
             @"commit": NSProcessInfo.processInfo.environment[@"GITHUB_SHA"] ?: @"local"};
         NSData *json = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:NULL];
         if (![json writeToFile:@(argv[3]) atomically:YES]) return 2;
-        NSLog(@"Idle measurement: %@", idle);
     }
     return 0;
 }
