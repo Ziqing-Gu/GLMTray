@@ -59,8 +59,8 @@ Run Setup to upgrade an installed copy. Keep the preselected folder to update in
 
 - macOS 可在用户授予辅助功能权限后单独最小化 GLM 主窗口。原版 Level Panel 可按 GLM 的设置在右下角显示真实电平和静音状态。退出助手会恢复它收起的主窗口。
 - On macOS, Accessibility permission allows the helper to minimize the GLM main window individually. GLM can display its native level and mute panel in the chosen corner for its configured duration. Quitting the helper restores a main window that it minimized.
-- 只能整应用隐藏时，GLM 自行弹出后会保留约两秒，经助手转发的后续控制会重新计时。Windows 继续只隐藏主窗口。本版沿用 1.0.6 的 MIDI 映射和多输入设置。
-- When only app-wide hiding is available and GLM reappears, the helper waits about two seconds. Each control forwarded during that interval restarts the wait. Windows continues to hide just the main window. Both platforms retain the 1.0.6 MIDI mappings and multi-input setup.
+- 只能整应用隐藏时，GLM 自行弹出后会保留约两秒，经助手转发的后续控制会重新计时。修正了 GLM 重启时启动通知偶尔取消自动收起的问题。Windows 继续只隐藏主窗口。本版沿用 1.0.6 的 MIDI 映射和多输入设置。
+- When only app-wide hiding is available and GLM reappears, the helper waits about two seconds. Each control forwarded during that interval restarts the wait. A launch-time visibility event no longer cancels automatic hiding after GLM restarts. Windows continues to hide just the main window. Both platforms retain the 1.0.6 MIDI mappings and multi-input setup.
 
 ### 1.0.6 · 2026-11-29 · 双控制器与后台窗口 / Two controllers and background windows
 

@@ -77,6 +77,11 @@ static NSRunningApplication *Open(NSURL *url, BOOL activate) {
     return result;
 }
 
+static BOOL SwitchToFinder(NSURL *url) {
+    NSRunningApplication *finder = Open(url, YES);
+    return finder && Wait(5, ^BOOL{ return [NSWorkspace.sharedWorkspace.frontmostApplication isEqual:finder]; });
+}
+
 static void End(NSRunningApplication *app) {
     [app terminate];
     Check(Wait(12, ^BOOL{ return app.terminated; }), @"App exited normally");
@@ -124,11 +129,15 @@ int main(int argc, const char **argv) {
         Check([c selectApplication:fixture] && c.validatedLaunchURL != nil && c.target == nil, @"Selects GLM without starting it");
         NSRunningApplication *a = Open(fixture, YES);
         Check(a && Wait(8, ^BOOL{ return [c.target isEqual:a] && a.active; }), @"Tracks the selected running app by identity and path");
+        c.automaticallyHide = YES;
+        // Reproduce the launch-time unhide that Launch Services can send after the attach.
+        [NSWorkspace.sharedWorkspace.notificationCenter postNotificationName:NSWorkspaceDidUnhideApplicationNotification
+            object:nil userInfo:@{NSWorkspaceApplicationKey:a}];
         Spin(1.2);
         Check(!a.hidden, @"Automatic hide leaves foreground GLM available");
         NSURL *finderURL = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:@"com.apple.finder"];
-        Check(finderURL != nil && Open(finderURL, YES) != nil, @"Switches away from the GLM fixture");
-        Check(Wait(8, ^BOOL{ return a.hidden; }), @"Automatic hide runs after switching away");
+        Check(finderURL != nil && SwitchToFinder(finderURL), @"Switches away from the GLM fixture");
+        Check(Wait(8, ^BOOL{ return a.hidden; }), @"A launch-time unhide preserves automatic hide when switching away");
         Check([c showTarget] && Wait(6, ^BOOL{ return !a.hidden; }), @"Show restores the running GLM process");
         Spin(1.1);
         Check(!a.hidden, @"Manual show cancels the pending automatic hide");
@@ -179,7 +188,7 @@ int main(int argc, const char **argv) {
         Check([NSRunningApplication runningApplicationsWithBundleIdentifier:[NSBundle bundleWithURL:fixture].bundleIdentifier].count == 0,
               @"Starting the installed helper leaves GLM stopped");
         a = Open(fixture, NO);
-        Check(a != nil && Open(finderURL, YES) != nil && Wait(22, ^BOOL{ return a.hidden; }), @"Installed release automatically hides GLM");
+        Check(a != nil && SwitchToFinder(finderURL) && Wait(22, ^BOOL{ return a.hidden; }), @"Installed release automatically hides GLM");
         Check(WakeWithPanel(a), @"An external adjustment opens the panel with the installed helper running");
         Spin(1.15);
         Check([PanelState(a, @"read")[@"panel"] boolValue], @"The installed helper gives the panel time to be read");
@@ -190,7 +199,12 @@ int main(int argc, const char **argv) {
         Check(reopened.processIdentifier == pid && Wait(6, ^BOOL{ return !a.hidden; }), @"Reopening the installed helper shows GLM with one running helper");
         End(a);
         a = Open(fixture, NO);
-        Check(a && Open(finderURL, YES) != nil && Wait(22, ^BOOL{ return a.hidden; }), @"Installed helper follows a replacement GLM process");
+        Check(a && SwitchToFinder(finderURL), @"Finder is frontmost after relaunching the fixture");
+        BOOL followed = Wait(22, ^BOOL{ return a.hidden; });
+        if (!followed) NSLog(@"Replacement process %d, active %d, foreground %@, resident alive %d, fixture %@",
+            a.processIdentifier, a.active, NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier,
+            !resident.terminated, PanelState(a, @"read"));
+        Check(followed, @"Installed helper follows a replacement GLM process");
         End(resident);
         Check(Wait(5, ^BOOL{ return !a.hidden && !a.terminated; }), @"Quitting the installed helper restores GLM without terminating it");
         End(a);

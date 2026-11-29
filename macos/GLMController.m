@@ -65,10 +65,13 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
            [_selectedURL isEqual:Canonical(app.bundleURL)];
 }
 
-- (void)cancelPending {
+- (void)cancelStartupHide {
     [_timer invalidate];
     _timer = nil;
     _waitingForSwitch = NO;
+}
+- (void)cancelPending {
+    [self cancelStartupHide];
     [_panelTimer invalidate];
     _panelTimer = nil;
 }
@@ -94,9 +97,14 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     return [_target activateWithOptions:NSApplicationActivateIgnoringOtherApps | NSApplicationActivateAllWindows];
 }
 
+- (BOOL)targetInForeground {
+    NSRunningApplication *front = NSWorkspace.sharedWorkspace.frontmostApplication;
+    return front ? [front isEqual:_target] : _target.active;
+}
+
 - (void)hideWhenInBackground {
     if (!_waitingForSwitch || !_target || _target.terminated) return;
-    if (_target.active || [NSWorkspace.sharedWorkspace.frontmostApplication isEqual:_target]) return;
+    if ([self targetInForeground]) return;
     _waitingForSwitch = NO;
     [self hideTargetYieldingToForeground:YES completion:nil];
 }
@@ -109,8 +117,8 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
 }
 
 - (void)scheduleAutomaticHide {
-    [self cancelPending];
-    if (!self.automaticallyHide || !_target || _target.hidden || _target.terminated) return;
+    [self cancelStartupHide];
+    if (!self.automaticallyHide || !_target || _target.terminated) return;
     _timer = [NSTimer timerWithTimeInterval:_delay target:self selector:@selector(timerFired:) userInfo:nil repeats:NO];
     [NSRunLoop.mainRunLoop addTimer:_timer forMode:NSRunLoopCommonModes];
 }
@@ -179,11 +187,13 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     [self attachIfRunning];
 }
 - (void)activated:(NSNotification *)note {
-    if ([_target isEqual:note.userInfo[NSWorkspaceApplicationKey]]) {
+    NSRunningApplication *app = note.userInfo[NSWorkspaceApplicationKey];
+    if (!_target || _target.terminated) [self attach:app];
+    if ([_target isEqual:app]) {
         [self mainWindowChanged];
         if (_hidTarget && self.keepHidden && !_target.hidden) [self allowPanelToDisplay];
     } else if (_waitingForSwitch) {
-        [self hideWhenInBackground];
+        dispatch_async(dispatch_get_main_queue(), ^{ [self hideWhenInBackground]; });
     }
 }
 
@@ -212,15 +222,21 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
 }
 
 - (void)unhidden:(NSNotification *)note {
-    if (![_target isEqual:note.userInfo[NSWorkspaceApplicationKey]]) return;
-    if (_hidTarget && self.keepHidden) {
+    NSRunningApplication *app = note.userInfo[NSWorkspaceApplicationKey];
+    if (!_target || _target.terminated) [self attach:app];
+    if (![_target isEqual:app]) return;
+    if (!_hidTarget) {
+        // Launch Services may report unhide while starting GLM. Keep its initial hide scheduled.
+        [self mainWindowChanged];
+        return;
+    }
+    if (self.keepHidden) {
         [self allowPanelToDisplay];
         return;
     }
     [self cancelPending];
     _visibilityRequest++;
     _hidTarget = NO;
-    [self mainWindowChanged];
 }
 
 - (void)hideTargetWithCompletion:(void (^)(BOOL))completion {
@@ -251,7 +267,7 @@ static BOOL LooksLikeGLM(NSBundle *bundle) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 400 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         if (request != self->_visibilityRequest || ![app isEqual:self->_target] || app.terminated) return;
         if (app.hidden) { if (completion) completion(YES); return; }
-        if (yieldToForeground && app.active) { self->_hidTarget = NO; return; }
+        if (yieldToForeground && [self targetInForeground]) { self->_hidTarget = NO; return; }
         [app hide];
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 600 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
             if (request != self->_visibilityRequest || ![app isEqual:self->_target] || app.terminated) return;
