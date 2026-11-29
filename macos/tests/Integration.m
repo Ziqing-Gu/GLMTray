@@ -37,9 +37,26 @@ static NSDictionary *PanelState(NSRunningApplication *app, NSString *action) {
     return state;
 }
 
+static BOOL WakeWithPanel(NSRunningApplication *app) {
+    if (app.hidden) [app unhide];
+    if (!Wait(1.6, ^BOOL{ return !app.hidden; })) {
+        NSLog(@"External application unhide was not observed");
+        return NO;
+    }
+    NSDictionary *initial = PanelState(app, @"panel");
+    if ([initial[@"panel"] boolValue]) return YES;
+    __block NSDictionary *last = initial;
+    BOOL appeared = Wait(0.8, ^BOOL{
+        last = PanelState(app, @"read");
+        return [last[@"panel"] boolValue];
+    });
+    if (!appeared) NSLog(@"Fixture window state after unhide: %@", last);
+    return appeared;
+}
+
 static void CheckExternalAX(NSRunningApplication *app) {
     PanelState(app, @"identify");
-    PanelState(app, @"panel");
+    Check(WakeWithPanel(app), @"AX fixture panel is visible before minimizing");
     GLMMainWindow *main = [[GLMMainWindow alloc] initWithPID:app.processIdentifier onChange:nil];
     Check([main minimize] == GLMWindowMinimized && main.ownsMinimize, @"Public Accessibility minimizes the separate fixture's main window");
     Spin(2.15);
@@ -125,7 +142,7 @@ int main(int argc, const char **argv) {
         NSNotificationCenter *center = NSWorkspace.sharedWorkspace.notificationCenter;
         id observer = [center addObserverForName:NSWorkspaceDidUnhideApplicationNotification object:nil queue:nil
             usingBlock:^(NSNotification *note) { if ([a isEqual:note.userInfo[NSWorkspaceApplicationKey]]) externalShow = YES; }];
-        Check([PanelState(a, @"panel")[@"panel"] boolValue], @"External wake displays the independent native level panel");
+        Check(WakeWithPanel(a), @"External wake displays the independent native level panel");
         Spin(1.10);
         Check(externalShow && [PanelState(a, @"read")[@"panel"] boolValue], @"The native level panel remains visible after the first second");
         [c routedControlDidChange];
@@ -133,7 +150,7 @@ int main(int argc, const char **argv) {
         Check([PanelState(a, @"read")[@"panel"] boolValue], @"A routed control extends panel visibility beyond the original two seconds");
         Check(Wait(4, ^BOOL{ return a.hidden; }), @"Fallback returns GLM to the background after the last control");
         [center removeObserver:observer];
-        PanelState(a, @"panel");
+        Check(WakeWithPanel(a), @"A new adjustment reopens the level panel");
         Check([c showTarget] && Wait(6,^BOOL{ return !a.hidden; }), @"Explicit Show releases the background hold");
         Spin(2.25); Check(!a.hidden, @"Explicit Show cancels an outstanding panel timer");
         [c hideTargetWithCompletion:nil];
@@ -163,7 +180,7 @@ int main(int argc, const char **argv) {
               @"Starting the installed helper leaves GLM stopped");
         a = Open(fixture, NO);
         Check(a != nil && Open(finderURL, YES) != nil && Wait(22, ^BOOL{ return a.hidden; }), @"Installed release automatically hides GLM");
-        Check([PanelState(a, @"panel")[@"panel"] boolValue], @"An external adjustment opens the panel with the installed helper running");
+        Check(WakeWithPanel(a), @"An external adjustment opens the panel with the installed helper running");
         Spin(1.15);
         Check([PanelState(a, @"read")[@"panel"] boolValue], @"The installed helper gives the panel time to be read");
         Check(Wait(5, ^BOOL{ return a.hidden; }), @"The installed helper returns to the background after feedback");
