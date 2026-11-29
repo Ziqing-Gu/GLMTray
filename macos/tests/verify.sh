@@ -37,7 +37,7 @@ PY
 flags=(-mmacosx-version-min=13.0 -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter)
 xcrun clang "${flags[@]}" "$root/macos/tests/Fixture.m" -framework AppKit -o "$fixture/Contents/MacOS/GLMv5"
 codesign --force --sign - "$fixture"
-xcrun clang "${flags[@]}" "$root/macos/tests/Integration.m" "$root/macos/GLMController.m" "$root/macos/GLMMainWindow.m" -framework AppKit -framework ApplicationServices -o "$work/integration"
+xcrun clang "${flags[@]}" "$root/macos/tests/Integration.m" "$root/macos/GLMController.m" "$root/macos/GLMMainWindow.m" -framework AppKit -framework ApplicationServices -framework CoreMIDI -o "$work/integration"
 /usr/bin/lsappinfo info -only name -app Finder || true
 xcrun clang "${flags[@]}" "$root/macos/tests/LevelPanel.m" "$root/macos/GLMMainWindow.m" -framework AppKit -framework ApplicationServices -o "$work/panel-test"
 "$work/panel-test" "$work/panel-checks.json"

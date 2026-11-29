@@ -1,5 +1,6 @@
 #import <AppKit/AppKit.h>
 #import <ApplicationServices/ApplicationServices.h>
+#import <CoreMIDI/CoreMIDI.h>
 #import <libproc.h>
 #import <sys/resource.h>
 #import "../GLMController.h"
@@ -100,18 +101,22 @@ static NSDictionary *MeasureIdle(pid_t pid) {
     NSTimeInterval start = NSProcessInfo.processInfo.systemUptime, prior = start, now = start;
     double peak = 0;
     NSUInteger over = 0;
+    NSMutableArray *aboveLimit = [NSMutableArray new];
     for (NSUInteger i = 0; i < 120; i++) {
         Spin(1);
         uint64_t cpu = CPU(pid);
         now = NSProcessInfo.processInfo.systemUptime;
         double pct = 100.0 * (cpu-last) / (1.0e9 * (now-prior) * n);
         peak = MAX(peak, pct);
-        if (pct > 0.05) over++;
+        if (pct > 0.05) {
+            over++;
+            [aboveLimit addObject:@{@"sample": @(i + 1), @"percent": @(pct), @"cpuMilliseconds": @((cpu-last)/1.0e6)}];
+        }
         prior = now; last = cpu;
     }
     return @{@"seconds": @(now-start), @"samples": @120, @"logicalCPUs": @(n),
              @"meanPercent": @(100.0 * (last-initial) / (1.0e9 * (now-start) * n)),
-             @"maxPercent": @(peak), @"samplesAbove005": @(over)};
+             @"maxPercent": @(peak), @"samplesAbove005": @(over), @"intervalsAbove005": aboveLimit};
 }
 
 int main(int argc, const char **argv) {
@@ -181,6 +186,17 @@ int main(int argc, const char **argv) {
         [actual setObject:[prefs dictionaryForKey:@"GLMSelection"] forKey:@"GLMSelection"];
         [actual setBool:YES forKey:@"OfferedSelection"];
         [actual setBool:YES forKey:@"AutoHide"];
+        MIDIClientRef idleClient = 0;
+        MIDIEndpointRef idleKnob = 0;
+        Check(MIDIClientCreateWithBlock(CFSTR("GLM Tray idle verification"), &idleClient, ^(const MIDINotification *n){}) == noErr &&
+              MIDISourceCreateWithProtocol(idleClient, CFSTR("Idle test knob"), kMIDIProtocol_1_0, &idleKnob) == noErr,
+              @"A Core MIDI knob is present during the installed helper idle measurement");
+        CFStringRef rawName = NULL;
+        if (MIDIObjectGetStringProperty(idleKnob,kMIDIPropertyDisplayName,&rawName) != noErr || !rawName)
+            MIDIObjectGetStringProperty(idleKnob,kMIDIPropertyName,&rawName);
+        NSString *idleName = CFBridgingRelease(rawName);
+        Check(idleName.length > 0, @"The idle knob has a selectable Core MIDI device name");
+        [actual setObject:@{idleName: @1} forKey:@"MIDISources"];
         [actual setBool:YES forKey:@"MIDIEnabled"];
         [actual synchronize];
         NSRunningApplication *resident = Open(helper, NO);
@@ -208,7 +224,9 @@ int main(int argc, const char **argv) {
         End(resident);
         Check(Wait(5, ^BOOL{ return !a.hidden && !a.terminated; }), @"Quitting the installed helper restores GLM without terminating it");
         End(a);
+        MIDIClientDispose(idleClient);
         NSDictionary *report = @{@"passed": @YES, @"checks": checks, @"idle": idle, @"externalAXVerified": @(externalAX),
+            @"idleRouting": @"enabled with a selected Core MIDI virtual knob",
             @"version": [[NSBundle bundleWithURL:helper] objectForInfoDictionaryKey:@"CFBundleShortVersionString"],
             @"platform": NSProcessInfo.processInfo.operatingSystemVersionString,
             @"commit": NSProcessInfo.processInfo.environment[@"GITHUB_SHA"] ?: @"local"};

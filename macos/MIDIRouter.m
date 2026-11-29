@@ -80,7 +80,7 @@ static NSString *const BusName=@"GLM Tray Bus";
     if (sent && _onControlForwarded) _onControlForwarded();
 }
 - (void)requestRefresh {
-    if(_refreshPending || !_client || !_enabled)return;
+    if(_refreshPending || !_client || !_enabled || (!_modes.count && !_connected.count))return;
     _refreshPending=YES;
     NSUInteger generation=_generation;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,150*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
@@ -91,6 +91,11 @@ static NSString *const BusName=@"GLM Tray Bus";
 - (void)start {
     __weak GLMMIDIRouter *weakSelf=self;
     _error=MIDIClientCreateWithBlock(CFSTR("GLM Tray routing"),&_client,^(const MIDINotification *n){
+        if (n->messageID == kMIDIMsgPropertyChanged) {
+            CFStringRef key = ((const MIDIObjectPropertyChangeNotification *)n)->propertyName;
+            if (!key || !(CFEqual(key, kMIDIPropertyName) || CFEqual(key, kMIDIPropertyDisplayName) ||
+                          CFEqual(key, kMIDIPropertyOffline))) return;
+        }
         if(n->messageID==kMIDIMsgObjectAdded || n->messageID==kMIDIMsgObjectRemoved ||
            n->messageID==kMIDIMsgSetupChanged || n->messageID==kMIDIMsgPropertyChanged)
             dispatch_async(dispatch_get_main_queue(),^{[weakSelf requestRefresh];});
@@ -136,9 +141,7 @@ static NSString *const BusName=@"GLM Tray Bus";
     }
     return found;
 }
-- (void)refresh {
-    if(!_client || !_enabled || !_in)return;
-    NSDictionary<NSString *,NSArray<NSNumber *> *> *found=[self devices];
+- (void)refreshBus {
     _bus=0;
     for(ItemCount i=0;i<MIDIGetNumberOfDestinations();i++){
         MIDIEndpointRef dest=MIDIGetDestination(i);
@@ -147,6 +150,11 @@ static NSString *const BusName=@"GLM Tray Bus";
             _bus=dest;
         }
     }
+}
+- (void)refresh {
+    if(!_client || !_enabled || !_in)return;
+    [self refreshBus];
+    NSDictionary<NSString *,NSArray<NSNumber *> *> *found = _modes.count ? [self devices] : @{};
     for(NSString *name in _connected.allKeys){
         NSArray *matches=found[name];
         if(!_modes[name] || matches.count!=1 || ![_connected[name] isEqual:matches.firstObject]){
@@ -170,6 +178,8 @@ static NSString *const BusName=@"GLM Tray Bus";
     return item;
 }
 - (void)menuNeedsUpdate:(NSMenu *)menu {
+    // Without selected sources, discover devices on opening the menu instead of on every OS notification.
+    if (_enabled && _client && !_modes.count) [self refreshBus];
     [menu removeAllItems];
     [self add:Text(@"Enable MIDI routing",@"启用 MIDI 合并输入") menu:menu action:@selector(toggle:) source:nil checked:_enabled];
     NSString *status=!_enabled?Text(@"GLM uses its current MIDI input",@"GLM 使用原来的 MIDI 输入"):

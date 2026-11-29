@@ -51,3 +51,11 @@ jobs:
           path: ${{ runner.temp }}/glm-verification/functional.json
           if-no-files-found: error
           retention-days: 14
+      - name: Check the helper's idle CPU budget
+        run: |
+          python3 - "$RUNNER_TEMP/glm-verification/functional.json" <<'PY'
+          import json, sys
+          idle = json.load(open(sys.argv[1]))['idle']
+          if idle['samplesAbove005']:
+              raise SystemExit(f"Idle intervals above 0.05% of whole-machine CPU: {idle['intervalsAbove005']}")
+          PY
