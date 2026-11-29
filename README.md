@@ -26,7 +26,7 @@ GLM Tray is a utility for hiding and restoring the Genelec GLM window from the W
 
 **GLM Tray 1.0.7 · 2026-11-29**
 
-macOS 可单独收起主窗口，让 Genelec 的电平小窗按设置显示。Windows 和 Mac 各有独立的测试安装包。 / macOS can now minimize the main window individually so Genelec’s level panel can follow its display settings. Windows and Mac have separate test installers. [中文说明](docs/Install-ZH.md) · [English guide](docs/Install-EN.md)
+macOS 可单独收起主窗口，让 Genelec 的电平小窗按设置显示。Windows 和 Mac 各有独立的测试安装包。 / macOS can now minimize the main window individually so Genelec’s level panel can follow its display settings. Windows and Mac have separate test installers. [中文安装说明](docs/delivery/1.0.7/GLM%20Tray%201.0.7%20%E5%AE%89%E8%A3%85%E8%AF%B4%E6%98%8E%EF%BC%88%E4%B8%AD%E6%96%87%EF%BC%89.txt) · [English installation guide](docs/delivery/1.0.7/GLM%20Tray%201.0.7%20Installation%20Guide%20%28English%29.txt) · [对应源码 / Build source](https://github.com/Ziqing-Gu/GLMTray/tree/0b29acaacb2a942c342e3ee4d218220a3d5452de) · [Mac 测试记录 / Mac verification](https://github.com/Ziqing-Gu/GLMTray/actions/runs/46264018900)
 
 **GLM Tray 1.0.6 · 2026-11-29**
 

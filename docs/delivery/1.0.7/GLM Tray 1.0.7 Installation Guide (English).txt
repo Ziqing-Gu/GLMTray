@@ -1,0 +1,97 @@
+﻿GLM Tray 1.0.7 Installation Guide
+Qing Audio / Ziqing Gu  |  Trial package issued November 29, 2026
+
+GLM Tray manages the Genelec GLM window from the Windows notification area or the Mac menu bar. Genelec GLM continues to handle monitor levels, mute, calibration and MIDI mappings. Install and configure Genelec GLM 5 first and confirm that it can control your monitors.
+
+Choose your installer
+
+Open the folder for your operating system and extract the ZIP inside.
+
+  Windows/GLMTray-1.0.7-Windows-x64-Setup.zip
+  For Windows 10 or 11 on x64. Right-click the ZIP and choose Extract All, then open GLMTray-1.0.7-Windows-x64-Setup.exe in the extracted folder. Check your system type under Settings → System → About.
+
+  Mac/GLMTray-1.0.7-macOS-Universal.zip
+  For macOS 13 or later on Apple silicon or Intel. Both use the same ZIP. Double-click it in Finder to extract GLMTray-1.0.7-macOS-Universal.pkg, then open the PKG. Apple menu → About This Mac shows your processor.
+
+Each ZIP contains a single installer for its platform. The Chinese and English installation guides are next to the Windows and Mac folders.
+
+License and corresponding source
+
+The package contains compiled software and documentation. The complete source is available separately. The Qing Audio Non-Commercial Source-Share License 1.0 prohibits commercial use without a separate written license from the relevant rights holders. When distributing the original or a modified version, include the full license and original notices. Supply the complete corresponding source at the same time, free of charge, or give a stable public link to it. Keep the source available for as long as the distributed software is available and for at least three years after the last distribution. Credit the original GLM Tray project, Qing Audio / Ziqing Gu and the original repository. For a modified version, identify the modifier, date and changes, and keep the entire modified work under the same license.
+Public repository  https://github.com/Ziqing-Gu/GLMTray
+Exact source for both installers  https://github.com/Ziqing-Gu/GLMTray/tree/0b29acaacb2a942c342e3ee4d218220a3d5452de
+Full license  https://github.com/Ziqing-Gu/GLMTray/blob/0b29acaacb2a942c342e3ee4d218220a3d5452de/LICENSE
+
+Windows installation, upgrades and sign-in
+
+1. Genelec GLM can stay open. If you used Setup for the previous helper, run the new installer directly. If you run a separate portable helper, turn off its sign-in option and quit that copy before upgrading.
+2. Double-click the extracted Windows EXE, read the license and review the destination. A first installation defaults to %LOCALAPPDATA%\Programs\GLM Tray. You may browse to another dedicated folder that your Windows account can write to.
+3. On upgrade, Setup selects the existing directory. Keep it to update in place. If you choose a new folder, Setup verifies the new program, moves the active sign-in task and updates matching shortcuts before invoking the old helper's uninstaller. Setup carries over GLMTray.ini if the destination has none. An existing destination INI takes precedence. User-created files remain in the old folder. You can keep using your shortcuts in Start, on the desktop and in its immediate subfolders.
+4. At the end, select “Start GLM Tray” if offered, or open the selected folder in File Explorer and double-click GLMTray.exe. The default executable is %LOCALAPPDATA%\Programs\GLM Tray\GLMTray.exe. Reopening it signals the running helper.
+5. Find the green speaker by the clock, including under the overflow arrow. The Windows tray menu uses Chinese labels. Right-click and choose “隐藏到托盘” (Hide to tray). Double-click the icon to show GLM. “关于 GLM 托盘助手 1.0.7” (About) confirms the version. Enable “登录 Windows 后启动助手” to start the helper at sign-in. In that mode it waits for GLM and hides the main window after about ten seconds, allowing any settings or error dialog to be handled first.
+
+macOS installation, upgrades and login
+
+1. Before upgrading, choose Quit GLM Tray from the menu-bar speaker. If a copy in ~/Applications or another folder used to open at login, remove its old login entry and use the copy in /Applications from now on.
+2. Double-click the extracted Mac PKG. Choose Continue and Install. Installer may request administrator approval. When it finishes, open Finder → Applications → GLM Tray. The installed path is /Applications/GLM Tray.app.
+3. On first launch, choose the Genelec GLM application you normally use with your monitors. Click the speaker in the menu bar. Its menu shows “GLM Tray 1.0.7” and lets you choose Hide GLM or Show GLM. Automatic hiding starts enabled. It waits for about ten seconds after detecting GLM and until you switch away from it. Manually restoring the window lets you keep working in it. The original GLM app keeps its own Dock icon while running.
+4. Choose Open GLM Tray at login if desired. If approval is requested, use System Settings → General → Login Items (or Login Items & Extensions). You can also add /Applications/GLM Tray.app under Open at Login. The helper waits for Genelec GLM. Choose Open GLM… when you want to launch it manually.
+
+Keep the native level panel in the lower-right corner on Mac
+
+1. Open Genelec GLM → Settings → Level Panel. Choose a duration under Visible and choose Right Bottom under Position. With the main window visible, try mute and restore once to confirm that GLM itself shows the panel.
+2. In the GLM Tray speaker menu, choose “Allow hiding only the main window…”. Enable GLM Tray in System Settings → Privacy & Security → Accessibility. Back in the helper menu, choose Show GLM and then Hide GLM once.
+3. Switch back to the app you normally use. Turn the level down one step or mute and restore at your usual listening level. The expected result is the native overlay showing the actual dB reading or mute state while the main window stays minimized. The overlay follows the duration selected in Genelec GLM.
+4. If permission is unavailable or the main window cannot be minimized separately, the helper waits about two seconds when GLM reappears. A control forwarded by the helper during that interval restarts the wait. The main window may be visible briefly. If GLM dismisses its own panel sooner, adjust the duration in Genelec GLM first.
+
+Genelec GLM 5.2 operating manual, section 8.4  https://assets.ctfassets.net/4zjnzn055a4v/60Ux3eOpJ8oyWgBF18ZS5R/c4df4e9548787953b0a8d28209aafe6a/GLM_5.2.0_System_Operating_Manual.pdf#page=88
+
+Use an encoder and a Stream Deck together
+
+A single controller can keep using its existing GLM mapping after the upgrade. To combine inputs, set up the receiving port first.
+
+1. On Mac, choose MIDI controllers → Enable MIDI routing. The helper creates GLM Tray MIDI. Start the helper before Genelec GLM when using this port. For a port that also exists when GLM starts first, open Audio MIDI Setup → Window → Show MIDI Studio → IAC Driver. Set Device is online, add a bus and name the port exactly GLM Tray Bus. The helper also forwards the selected controls to that bus. Apple’s IAC instructions  https://support.apple.com/guide/audio-midi-setup/ams1013/mac
+2. On Windows, create and save a dedicated port named GLM Tray MIDI in an installed virtual MIDI cable that supports legacy MIDI apps. Then enable routing in the tray menu. Systems with Windows MIDI Services loopback support can use that single name or the pair GLM Tray MIDI (A) / GLM Tray MIDI (B). The menu reports whether the bus is ready. While the output is unavailable the helper leaves the physical inputs free. Microsoft’s loopback guide  https://microsoft.github.io/MIDI/tools/midiloopbacksetup/
+3. In Genelec GLM → Settings → MIDI Settings change MIDI input device to GLM Tray MIDI, the IAC input containing GLM Tray Bus on Mac, or GLM Tray MIDI (B) on Windows with paired ports. Keep MIDI output device pointed at the device that receives display or LED feedback. Sending it back into the same loopback can create a feedback loop.
+4. Under MIDI controllers → Input devices (select multiple) in the helper, select the physical controller and Stream Deck MIDI. At the current listening level, try mute and restore once from each. Windows reports an input in use if another app holds it exclusively. Release it in GLM or the DAW, then choose Reconnect devices. A previously selected device with a unique name rejoins when it comes online.
+5. If the knob moves only once or never steps, check GLM’s MIDI log. If each detent only sends Ch 1 CC22=127 or CC21=127, select only that controller under Encoder pulses (Ch 1, CC21/22). Each 127 gains a matching 0 so the next detent can register. Keep the existing step size, volume-up CC22 and volume-down CC21 in GLM. Absolute CC20 volume, other channels and Stream Deck buttons keep their mappings. To return to direct control, disable routing and reselect the physical input in GLM.
+6. If mute brings the main window forward, enable Keep GLM hidden in the helper and hide GLM from its menu. Choose Show GLM when you want to adjust it. Use Settings → Level Panel in Genelec GLM to choose how long the native popup stays visible and where it appears. If Stream Deck buttons work after login but their displays stay blank, check the feedback output in GLM and the receiving port in the Stream Deck plugin. Input routing handles control messages going to GLM.
+
+Windows menu labels: MIDI 控制器 (MIDI controllers), 启用 MIDI 合并输入 (Enable MIDI routing), 输入设备（可多选） (Input devices), 旋钮步进补零 (Encoder pulses), 重新连接设备 (Reconnect devices), 保持 GLM 隐藏 (Keep GLM hidden).
+
+Installer identity and first launch on Mac
+
+The Windows EXE is unsigned. The Mac PKG has no Developer ID Installer signature. The app has an ad hoc signature and has not been notarized by Apple. A downloaded file may therefore trigger a publisher or developer identity warning.
+
+To verify the Windows installer, open PowerShell in the folder containing the extracted EXE. The command should return the hash on the next line. Letter case does not matter.
+  Get-FileHash -Algorithm SHA256 -LiteralPath ".\GLMTray-1.0.7-Windows-x64-Setup.exe"
+  de5d5a665ea53a7724a17f69df0e9702389348c657fd06b5159f9244fd375419
+
+To verify the Mac installer, type shasum -a 256 followed by a space in Terminal, drag the PKG from Finder into Terminal, and press Return. The expected hash is
+  666ba16cd4682115666f928834f95c81aa5262fbeb786fc4088b00a68b3fe370
+
+If the only alert says the developer cannot be verified, first confirm the source and hash. Try opening that file in Finder, then locate the blocked item in System Settings → Privacy & Security. If Open Anyway is available and your local policy allows it, approve that item individually. Stop if the digest differs or macOS reports damage or malware, and obtain a fresh copy from a trusted source. Follow your administrator's policy on a managed Mac. Apple's guide is at https://support.apple.com/en-us/102445
+
+For an installed app still blocked by a download quarantine attribute, quit the helper and check this specific app first.
+  codesign --verify --strict --all-architectures "/Applications/GLM Tray.app"
+  shasum -a 256 "/Applications/GLM Tray.app/Contents/MacOS/GLMTray"
+  xattr -p com.apple.quarantine "/Applications/GLM Tray.app"
+The first command should succeed and the second should return 30914d847d209d8092a99df1fb055b33e2ef4aefd68176a8b3e4b1e289a62100. If the third command reports that the attribute is absent, skip the next step. Only if the source is trusted, the checks match, the attribute is present and local policy permits it, clear the attribute on this helper and reopen it from Applications.
+  xattr -dr com.apple.quarantine "/Applications/GLM Tray.app"
+Leave the attribute in place if the source is uncertain. Use only the exact helper path shown above. Do not substitute the Applications folder or Genelec GLM.
+
+Check your monitors and troubleshoot
+
+The same PKG was installed on Apple silicon and Intel Macs running macOS 15. An independent test app exercised hiding and restoring the main window, keeping a floating panel visible, and extending the interval when more controls arrive. Two virtual MIDI controllers tested merging, encoder pulses and reconnection on both architectures. Verification: https://github.com/Ziqing-Gu/GLMTray/actions/runs/46264018900. The listening check below is for your own Genelec GLM installation, MIDI controller and monitors.
+
+• At your existing listening level, mute and restore from the MIDI controller with GLM visible. Repeat with GLM hidden, then show its window again. This checks background operation on your actual monitoring hardware.
+• Windows tray icon present but GLM is not detected? Finish any open GLM dialog. If GLMv5.exe lives in a custom folder, put the actual full path in GLMTray.ini beside the helper, then quit and reopen the helper. Save the file as UTF-16 LE with a BOM for non-ASCII paths. A typical Genelec installation uses the following path.
+  [GLMTray]
+  GLMPath=C:\Program Files (x86)\Genelec\GLMv5\GLMv5.exe
+• Mac still shows “Waiting for GLM”? Start Genelec GLM. If you moved or upgraded it, choose “Choose Genelec GLM…” in the menu and select your current installation.
+• Two helper entries at login? On Windows keep the sign-in task enabled by the current helper. On Mac keep only the helper entry for /Applications/GLM Tray.app under Open at Login. Genelec GLM manages its own startup separately.
+• If GLM and Cubase or Nuendo compete for MIDI at startup, save the project, quit the affected DAW, start GLM and confirm the controller works before reopening the DAW. The helper runs directly on the desktop. A plug-in rescan is unnecessary.
+
+Uninstall
+
+On Windows, uninstall GLM Tray in Settings → Apps → Installed apps (Apps & features on Windows 10). For a portable copy, disable its sign-in option and quit it first. On Mac, disable the helper's login option, quit it, then move /Applications/GLM Tray.app to the Trash. Keep Genelec GLM, your calibration projects and your controller settings.

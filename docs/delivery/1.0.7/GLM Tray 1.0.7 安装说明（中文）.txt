@@ -1,0 +1,95 @@
+﻿GLM Tray 1.0.7 安装说明（中文）
+Qing Audio / Ziqing Gu　｜　试用包发布日期 2026 年 11 月 29 日
+
+GLM Tray 把 Genelec GLM 的窗口收进 Windows 通知区域或交由 Mac 菜单栏管理。音量、静音、校准和 MIDI 映射继续由原版 GLM 处理。请先安装并配置 Genelec GLM 5，确认它能控制你的监听系统。
+
+选择本机的安装包
+
+打开与你电脑系统对应的文件夹，解压其中的 ZIP。
+
+  Windows/GLMTray-1.0.7-Windows-x64-Setup.zip
+  适用于 Windows 10 或 11 的 x64 电脑。右键点按 ZIP，选择「全部提取」。打开解压后的 GLMTray-1.0.7-Windows-x64-Setup.exe。可在「设置 → 系统 → 关于 → 系统类型」确认电脑架构。
+
+  Mac/GLMTray-1.0.7-macOS-Universal.zip
+  适用于 macOS 13 或更新版本。Apple 芯片和 Intel 使用同一份压缩包。在访达双击 ZIP 解压，再打开 GLMTray-1.0.7-macOS-Universal.pkg。可在「苹果菜单 → 关于本机」查看处理器。
+
+每个压缩包只含本平台的一个安装器。两份安装说明放在 Windows 和 Mac 文件夹旁边。
+
+授权与对应源码
+
+本包随附编译成品和文档，完整源码单独公开。软件适用《Qing Audio 非商业源码共享许可证 1.0》。禁止商业使用，除非另获相关权利人的书面授权。转发原版或修改版时，随附完整许可证和原声明，并同时免费提供对应的完整源码或稳定公开链接。源码须在成品可获得期间持续可用，并至少保留至最后一次分发后三年。应注明原项目 GLM Tray、作者 Qing Audio / Ziqing Gu 及原始来源。有修改时还须注明修改者、日期和内容，修改版整体沿用同一许可证。
+公开仓库　https://github.com/Ziqing-Gu/GLMTray
+这两份安装包对应的源码　https://github.com/Ziqing-Gu/GLMTray/tree/0b29acaacb2a942c342e3ee4d218220a3d5452de
+完整许可证　https://github.com/Ziqing-Gu/GLMTray/blob/0b29acaacb2a942c342e3ee4d218220a3d5452de/LICENSE
+
+Windows 安装、升级与登录启动
+
+1. 原版 GLM 正在运行时可以继续开着。如果旧助手由安装包装入，直接运行新版安装包。如果用的是单独复制的便携助手，请先在它的托盘菜单取消旧副本的登录启动，再退出旧助手。
+2. 双击刚解压的 Windows EXE 安装包，阅读许可证，在选择安装位置页确认目录。首次安装默认使用 %LOCALAPPDATA%\Programs\GLM Tray。也可浏览到当前账户有写入权限的专用文件夹。
+3. 已装用户会看到原来的目录。保留目录即可原位更新。选择新目录时，安装器先校验新版，迁移已启用的登录任务和已有快捷方式，再调用旧助手的卸载程序。新目录没有 GLMTray.ini 时会继承旧设置。新目录已有 INI 时沿用该文件。旧目录里的自建文件会保留。原来指向助手的开始菜单、桌面或桌面一级文件夹里的快捷方式可以继续使用。
+4. 完成后，若向导显示“Start GLM Tray”，可勾选启动。也可在资源管理器打开所选目录，双击 GLMTray.exe。默认完整路径为 %LOCALAPPDATA%\Programs\GLM Tray\GLMTray.exe。已经运行的助手会响应再次打开。
+5. 在时钟旁找到绿色音箱图标，必要时展开隐藏图标。右键选「隐藏到托盘」，双击图标可恢复 GLM。选「关于 GLM 托盘助手 1.0.7」可核对版本。勾选「登录 Windows 后启动助手」后，助手会在下次登录时等待 GLM，识别主窗口约十秒后自动收起。GLM 的设置或错误对话框会优先留在屏幕上。
+
+macOS 安装、升级与登录启动
+
+1. 更新前，在菜单栏音箱菜单中选「退出 GLM Tray」。若曾把另一份助手放在 ~/Applications 或其他文件夹，先在系统登录项里移除旧助手的入口，之后统一使用 /Applications 里的副本。
+2. 双击刚解压的 Mac PKG 安装包，按「继续」「安装」操作。安装器可能要求管理员授权。安装完成后在访达中打开「应用程序 → GLM Tray」，安装路径为 /Applications/GLM Tray.app。
+3. 首次打开会请你选择平时控制监听音箱的 Genelec GLM 应用。选好以后，点菜单栏的音箱图标，菜单会显示“GLM Tray 1.0.7”。选择「隐藏 GLM」或「显示 GLM」即可操作。自动隐藏默认开启，识别到 GLM 满约十秒且你已切到其他应用时才收起。手动显示后可继续操作。原版 GLM 运行时仍会保留自己的程序坞图标。
+4. 需要登录启动时，勾选「登录时打开助手」。如系统要求确认，请打开「系统设置 → 通用 → 登录项」（部分版本称「登录项与扩展」）。也可以在「登录时打开」手动添加 /Applications/GLM Tray.app。助手等候原版 GLM。若要手动启动原版，可选「打开 GLM…」。
+
+Mac 调节音量时保留右下角电平小窗
+
+1. 打开原版 Genelec GLM，在「设置 → Level Panel」的 Visible 里选择显示时长，在 Position 里选择 Right Bottom（右下角）。先在主窗口可见时试一次静音并恢复，确认原版面板可以出现。
+2. 在 Mac 屏幕顶部的 GLM Tray 音箱菜单点「允许只收起 GLM 主窗口…」。进入「系统设置 → 隐私与安全性 → 辅助功能」，允许 GLM Tray。回到菜单选「显示 GLM」，再选「隐藏 GLM」一次。
+3. 切回平时使用的应用。保持原来的监听音量，用旋钮轻轻调低一格，或切换静音再恢复。预期只看到原版电平小窗，显示实际 dB 数值或静音状态；主窗口继续收在后台，小窗按 GLM 设定的时长消失。
+4. 若未授权，或该版本 GLM 的主窗口无法单独收起，原版 GLM 自行弹出时，助手会等约两秒再收起。经助手转发的控制在这段时间内会重新计时，主窗口也可能短暂出现。若 GLM 自身设置了更短的显示时长，请先在原版中调整。
+
+Genelec GLM 5.2 操作手册，第 8.4 节　https://assets.ctfassets.net/4zjnzn055a4v/60Ux3eOpJ8oyWgBF18ZS5R/c4df4e9548787953b0a8d28209aafe6a/GLM_5.2.0_System_Operating_Manual.pdf#page=88
+
+实体旋钮和 Stream Deck 同时控制 GLM
+
+如果只用一个控制器，升级后可以继续按原来的方式操作。需要合用两个输入时，按下面顺序设置一次。
+
+1. 先准备给 GLM 的输入。 Mac 在助手菜单中选择「MIDI 控制器 → 启用 MIDI 合并输入」，助手会创建 GLM Tray MIDI。平时先开助手再开原版 GLM。若希望 GLM 先开也能找到同一端口，在「音频 MIDI 设置 → 窗口 → 显示 MIDI 工作室 → IAC 驱动程序」勾选设备在线，添加一个总线，端口名称填 GLM Tray Bus。助手会在该总线上也发送选中的控制消息。Apple 的 IAC 设置说明  https://support.apple.com/guide/audio-midi-setup/ams1013/mac
+2. Windows 需要一个可被传统 MIDI 应用识别的专用回环端口。用已有的虚拟 MIDI 线缆创建并保存名为 GLM Tray MIDI 的端口，然后在托盘菜单启用 MIDI 合并输入。已配备 Windows MIDI Services 回环功能的系统也可使用同名的单端口或一对 GLM Tray MIDI (A) / GLM Tray MIDI (B)。菜单会显示端口是否就绪。找不到回环时，助手会等待，实体输入仍可供原有软件使用。微软回环端口说明  https://microsoft.github.io/MIDI/tools/midiloopbacksetup/
+3. 在原版 GLM 的「设置 → MIDI 设置」只改 MIDI 输入设备。单端口选 GLM Tray MIDI，Mac 使用 IAC 时选显示为 GLM Tray Bus 的输入，Windows 成对端口选 GLM Tray MIDI (B)。让 MIDI 输出设备继续指向原来接收灯光或显示反馈的设备。把同一条回环用作 GLM 的输出会造成消息回送。
+4. 回到助手的「MIDI 控制器 → 输入设备（可多选）」，分别勾选实体旋钮和 Stream Deck MIDI。先保持现有音量，用两个设备各试一次静音及恢复。若 Windows 显示“被其他软件占用”，让原版 GLM 和宿主释放该实体 MIDI 输入，再点「重新连接设备」。已勾选的设备在重新连接、名称唯一时会自动接回。
+5. 旋钮只动一格或毫无反应时，先看原版 GLM 的 MIDI 日志。如果通道 1 的同一方向每一格都只发 CC22=127 或 CC21=127，在助手「旋钮步进补零」中只勾选这个旋钮。每次 127 后会补一个 0，使 GLM 能识别下一格。以 GLM 中已有的音量上调 CC22、下调 CC21 和步长为准；绝对音量 CC20、其他通道和 Stream Deck 的按钮继续使用各自原来的映射。要恢复直接控制，先在助手关闭合并输入，然后在 GLM 重新选择原实体输入。
+6. 按静音时窗口重新出现，请勾选助手的「保持 GLM 隐藏」，再从助手菜单隐藏一次。调整校准或设置时，从托盘或菜单栏选择「显示 GLM」。电平和静音提示的时长、位置可在原版 GLM 的「设置 → Level Panel」里调整。若 Stream Deck 开机后按键可用但屏幕空白，请检查 GLM 的 MIDI 输出和 Stream Deck 插件的反馈端口；输入合并只处理发往 GLM 的控制消息。
+
+安装包来源与 Mac 首次打开
+
+Windows EXE 未签名。macOS PKG 未使用 Developer ID Installer 签名，App 使用临时签名（ad hoc），未经过 Apple 公证。因此从网上收到的文件可能出现发布者或开发者身份提示。
+
+核对 Windows 安装包时，在包含已解压 EXE 的文件夹打开 PowerShell，运行下面的命令。结果应与下一行一致，字母大小写不影响比较。
+  Get-FileHash -Algorithm SHA256 -LiteralPath ".\GLMTray-1.0.7-Windows-x64-Setup.exe"
+  de5d5a665ea53a7724a17f69df0e9702389348c657fd06b5159f9244fd375419
+
+核对 Mac 安装包时，在终端输入 shasum -a 256 和一个空格，把 PKG 从访达拖进终端，回车。结果应为
+  666ba16cd4682115666f928834f95c81aa5262fbeb786fc4088b00a68b3fe370
+
+如果 macOS 仅提示无法验证开发者，且来源可信、哈希相符，先在访达尝试打开该文件，再到「系统设置 → 隐私与安全性」找到刚才被阻止的项目。系统提供「仍要打开」时，可按本机策略单独批准该项目。若哈希不符、系统报告损坏或恶意软件，请停止安装并重新取得可信副本。如果是单位管理的 Mac，请遵从管理员的设置。Apple 的说明见 https://support.apple.com/zh-cn/102445
+
+如果 PKG 已成功安装，只有安装后的助手仍被下载隔离标记阻挡，可先退出助手，再用下列命令核对这一个 App。
+  codesign --verify --strict --all-architectures "/Applications/GLM Tray.app"
+  shasum -a 256 "/Applications/GLM Tray.app/Contents/MacOS/GLMTray"
+  xattr -p com.apple.quarantine "/Applications/GLM Tray.app"
+第一条应成功，第二条应得到 30914d847d209d8092a99df1fb055b33e2ef4aefd68176a8b3e4b1e289a62100。若第三条显示没有该属性，跳过下一步。仅在来源已核实、以上校验一致、确有该属性且本机策略允许时，可对这个助手清除隔离标记，再从「应用程序」打开它。
+  xattr -dr com.apple.quarantine "/Applications/GLM Tray.app"
+来源不确定时请保留隔离标记。命令的目标仅限上述助手，不要把路径改为整个「应用程序」文件夹或原版 Genelec GLM。
+
+安装后的监听检查与常见问题
+
+同一个 PKG 已在 Apple 芯片和 Intel 的 macOS 15 上实际安装，并用独立的主窗口和浮动面板验证了收起、恢复、小窗停留以及连续调节时重新计时。两种架构也分别用两个虚拟 MIDI 控制器验证了合并、补零与断线重连。验证记录 https://github.com/Ziqing-Gu/GLMTray/actions/runs/46264018900 。下列监听检查用于确认你自己的原版 GLM、MIDI 控制器和音箱。
+
+• 保持现有监听音量。先在原版 GLM 窗口可见时用 MIDI 控制器静音并恢复，再隐藏窗口重复一次，最后从托盘或菜单栏调回 GLM。两个状态都能操作，说明当前监听系统在后台可用。此项需要实体设备现场确认。
+• 如果 Windows 托盘已有图标却找不到 GLM，先处理原版 GLM 的弹窗。如果 GLMv5.exe 装在自定义位置，可在助手旁的 GLMTray.ini 中按下面格式写入实际完整路径，再退出并重开助手。路径含中文时用带 BOM 的 UTF-16 LE 保存。下例使用常见的原版安装路径。
+  [GLMTray]
+  GLMPath=C:\Program Files (x86)\Genelec\GLMv5\GLMv5.exe
+• 如果 Mac 菜单一直显示「正在等待 GLM 启动」，先启动原版。若移动或升级过原版，在菜单中重新选「选择 Genelec GLM…」，指向当前实际使用的应用。
+• 如果再次登录出现两个助手入口，Windows 只保留由当前助手启用的登录任务。Mac 在「登录时打开」中只保留 /Applications/GLM Tray.app 的助手入口。原版 GLM 自己的启动项另行管理。
+• 如果 GLM 与 Cubase 或 Nuendo 在启动时争用 MIDI 设备，先保存工程并退出相关宿主，启动 GLM 并确认控制器可用，再打开宿主。这个助手在系统桌面运行，无需在宿主中扫描插件。
+
+卸载
+
+Windows 在「设置 → 应用 → 已安装的应用」（Windows 10 为「应用和功能」）中卸载 GLM Tray。若使用便携副本，先在该副本的菜单中关闭登录启动再退出。Mac 先关闭助手的登录启动并退出它，再将 /Applications/GLM Tray.app 移到废纸篓。原版 Genelec GLM、校准工程和控制器设置可继续保留。
