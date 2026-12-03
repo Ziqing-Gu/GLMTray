@@ -1,4 +1,5 @@
 #import <AppKit/AppKit.h>
+#include <stdlib.h>
 
 @interface Fixture : NSObject <NSApplicationDelegate>
 @end
@@ -23,6 +24,13 @@
     NSString *process = [@(NSProcessInfo.processInfo.processIdentifier) stringValue];
     [NSDistributedNotificationCenter.defaultCenter addObserver:self selector:@selector(probe:)
         name:@"org.qingaudio.GLMTray.TestPanel" object:process suspensionBehavior:NSNotificationSuspensionBehaviorDeliverImmediately];
+    NSString *ready = [NSString stringWithFormat:@"glmtray-ready-%@.txt", process];
+    if (![[NSData data] writeToFile:[NSTemporaryDirectory() stringByAppendingPathComponent:ready]
+                           options:NSDataWritingAtomic error:NULL]) exit(2);
+}
+- (void)applicationWillTerminate:(NSNotification *)note {
+    NSString *ready = [NSString stringWithFormat:@"glmtray-ready-%d.txt", NSProcessInfo.processInfo.processIdentifier];
+    [NSFileManager.defaultManager removeItemAtPath:[NSTemporaryDirectory() stringByAppendingPathComponent:ready] error:NULL];
 }
 - (void)probe:(NSNotification *)note {
     NSString *action = note.userInfo[@"action"];

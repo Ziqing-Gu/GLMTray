@@ -23,6 +23,13 @@ static BOOL Wait(NSTimeInterval timeout, BOOL (^check)(void)) {
 
 static void Spin(NSTimeInterval duration) { [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:duration]]; }
 static NSDictionary *PanelState(NSRunningApplication *app, NSString *action) {
+    NSString *readyFile = [NSString stringWithFormat:@"glmtray-ready-%d.txt", app.processIdentifier];
+    NSString *ready = [NSTemporaryDirectory() stringByAppendingPathComponent:readyFile];
+    if (![NSFileManager.defaultManager fileExistsAtPath:ready] &&
+        !Wait(8, ^BOOL{ return [NSFileManager.defaultManager fileExistsAtPath:ready]; })) {
+        NSLog(@"Fixture %d did not register its notification observer", app.processIdentifier);
+        exit(1);
+    }
     NSString *request = NSUUID.UUID.UUIDString;
     NSString *file = [NSString stringWithFormat:@"glmtray-panel-%d.json", app.processIdentifier];
     NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:file];
@@ -214,8 +221,12 @@ int main(int argc, const char **argv) {
               @"Starting the installed helper leaves GLM stopped");
         a = Open(fixture, NO);
         Check(SwitchAway(a, finderURL) && Wait(22, ^BOOL{ return a.hidden; }), @"Installed release automatically hides GLM");
+        NSTimeInterval adjustment = NSProcessInfo.processInfo.systemUptime;
         Check(WakeWithPanel(a), @"An external adjustment opens the panel with the installed helper running");
-        Spin(1.15);
+        // The app-wide grace period starts at unhide. IPC and Launch Services can spend
+        // part of it reporting the panel; sample 1.15 s after the adjustment itself.
+        NSTimeInterval remaining = adjustment + 1.15 - NSProcessInfo.processInfo.systemUptime;
+        if (remaining > 0) Spin(remaining);
         Check([PanelState(a, @"read")[@"panel"] boolValue], @"The installed helper gives the panel time to be read");
         Check(Wait(5, ^BOOL{ return a.hidden; }), @"The installed helper returns to the background after feedback");
         pid_t pid = resident.processIdentifier;

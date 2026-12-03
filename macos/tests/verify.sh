@@ -50,6 +50,8 @@ from pathlib import Path
 pkg,app,record=map(Path,sys.argv[1:])
 exe=app/'Contents/MacOS/GLMTray'
 data=json.loads(record.read_text())
+data['testCommit']=data['commit']
+data['commit']=os.environ.get('GLM_PACKAGE_COMMIT') or data['testCommit']
 data['midiChecks']=json.loads((record.parent/'midi-checks.json').read_text())
 data['panelChecks']=json.loads((record.parent/'panel-checks.json').read_text())
 data.update(runner=platform.machine(),slices=subprocess.check_output(['lipo','-archs',str(exe)],text=True).split(),
