@@ -1,5 +1,10 @@
 # 版本记录 / Changelog
 
+### 1.0.8 · 2026-12-03 · Windows 安装目录与原位升级 / Windows installation folders and in-place upgrades
+
+- Windows 首次安装默认使用 D:\Program Files\GLM Tray。已有安装优先沿用上次的位置，向导始终允许手动修改。直接复制过官方 GLMTray.exe 的用户也可以在原目录升级。安装器会校验旧文件，保留设置和已有快捷方式，并登记可卸载的新版。
+- On Windows, a first install defaults to D:\Program Files\GLM Tray. Upgrades remember the previous folder, and the destination stays editable. Setup also recognizes a manually copied official helper, verifies it and registers the upgrade in place while preserving settings and existing shortcuts.
+
 ### 1.0.7 · 2026-11-29 · Stable · 调节监听时保留电平小窗 / Keep the native level panel visible
 
 Windows 和 macOS 的 1.0.7 安装包已列为当前稳定版。上一稳定版为 1.0.5。 / Version 1.0.7 is the current stable release for Windows and macOS. The previous stable version was 1.0.5.

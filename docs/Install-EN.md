@@ -1,8 +1,8 @@
-# GLM Tray 1.0.7 · Installation and use
+# GLM Tray 1.0.8 · Installation and use
 
 ## macOS 13 or later · Apple silicon and Intel
 
-1. Extract the ZIP inside `Mac`, open `GLMTray-1.0.7-macOS-Universal.pkg` and follow Installer. The same file supports both processors. It installs `/Applications/GLM Tray.app`. Quit a running copy of the helper from its menu before upgrading.
+1. Extract the ZIP inside `Mac`, open `GLMTray-1.0.8-macOS-Universal.pkg` and follow Installer. The same file supports both processors. It installs `/Applications/GLM Tray.app`. Quit a running copy of the helper from its menu before upgrading.
 2. Open **GLM Tray** from Applications. On first use, select the **Genelec GLM application** you use for monitoring. If you move that app, select it again from the menu. The helper starts Genelec GLM only when you explicitly choose **Open GLM**.
 3. Use the speaker in the menu bar to hide or show GLM. Automatic hiding is enabled initially. About ten seconds after attaching to GLM, the helper hides it when another app is frontmost. You can keep using a foreground settings or calibration window. A manually restored window stays visible until you hide it again or restart GLM.
 4. Select **Open GLM Tray at login**. macOS may ask for approval under System Settings → General → Login Items. You can also add the installed helper under Open at Login. The helper waits for GLM to start normally.
@@ -16,9 +16,9 @@
 
 ## Windows 10/11 x64
 
-Extract the ZIP inside `Windows` and run `GLMTray-1.0.7-Windows-x64-Setup.exe`. This unsigned installer installs for the current Windows account. A first install defaults to the user's programs folder. On the destination page, browse to any dedicated folder you can write to. Install and configure Genelec GLM 5 and your monitors separately.
+Extract the ZIP inside `Windows` and run `GLMTray-1.0.8-Windows-x64-Setup.exe`. This unsigned installer installs for the current Windows account. A first install defaults to D:\Program Files\GLM Tray. Type a path or use Browse on the destination page. If there is no D: drive or this location is read-only, choose a folder you can write to. Install and configure Genelec GLM 5 and your monitors separately.
 
-**Upgrade an installed copy.** Setup selects the previous installation directory by default. Keep it to update in place, or browse to a different folder to move. For a move, Setup verifies the new files, transfers the sign-in preference and applicable shortcuts, then runs the old helper's uninstaller. If the installed helper was running, Setup briefly closes it and starts the installed version again. Genelec GLM can stay open. Portable copies run from any writable folder. Exit a separate portable instance yourself before upgrading.
+**Upgrade an installed copy.** Setup selects the previous installation directory, including a custom location on C: or another drive. If you copied an official helper by hand, select the folder containing its GLMTray.exe. Setup checks the shipped file fingerprint, updates it in place and creates an uninstall entry. Choose a different folder for a self-built or unrecognized executable. Keep it to update in place, or browse to a different folder to move. For a move, Setup verifies the new files, transfers the sign-in preference and applicable shortcuts, then runs the old helper's uninstaller. If the installed helper was running, Setup briefly closes it and starts the installed version again. Genelec GLM can stay open. Portable copies run from any writable folder. Exit a separate portable instance yourself before upgrading.
 
 **Existing shortcuts.** Keep using your existing Start menu entry and shortcuts on the desktop or in its immediate subfolders, such as a music production folder. When you move the installation, Setup updates the existing links in place, preserving their names, locations and launch arguments. It does not recreate a removed desktop icon.
 

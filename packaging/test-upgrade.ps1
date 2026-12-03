@@ -11,6 +11,9 @@ $root = Join-Path $BuildDirectory $family
 $qaPayload = Join-Path $root 'payload'
 $oldDir = Join-Path $root 'A 音乐 & Room'
 $newDir = Join-Path $root 'B 监听 & Room'
+$copiedDir = Join-Path $root 'FormerD'
+$looseDir = Join-Path $root 'Copied custom folder'
+$unknownDir = Join-Path $root 'Unknown'
 $portableDir = Join-Path $root 'Portable'
 $desktopTest = Join-Path ([Environment]::GetFolderPath('Desktop')) $family
 $startTest = Join-Path ([Environment]::GetFolderPath('Programs')) $family
@@ -36,6 +39,11 @@ function Install([string]$Program, [string]$Label, [string]$Extra = '') {
 }
 function Entries {
     @(Get-ChildItem -LiteralPath $regRoot | Where-Object PSChildName -like "$family-*" | Get-ItemProperty)
+}
+function Probe-Folder([string]$Label, [string]$Expected, [string]$Extra = '') {
+    $log = Join-Path $root "$Label.log"
+    Run $newSetup ('/VERYSILENT /SUPPRESSMSGBOXES /SP- /NORESTART /PROBEFOLDER=1 /LOG="' + $log + '" ' + $Extra) 7
+    Check ([IO.File]::ReadAllText($log).Contains("GLM Tray selected installation folder: $Expected")) $Label
 }
 function Wait-Instance([string]$Path) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -77,13 +85,55 @@ foreach ($file in 'Install-ZH.md','Install-EN.md','GLMTray-Quick-Start.txt') {
     Copy-Item -LiteralPath (Join-Path $source "docs\$file") -Destination $qaPayload
 }
 Copy-Item -LiteralPath (Join-Path $source 'LICENSE') -Destination $qaPayload
-& $Compiler /Qp /DProductVersion=1.0.7 "/DProductFamily=$family" "/DPayloadDir=$qaPayload" "/DPackageDir=$newCompiled" (Join-Path $PSScriptRoot 'GLMTray.iss')
+& $Compiler /Qp /DProductVersion=1.0.8 "/DProductFamily=$family" "/DTestCopyRoot=$root" "/DPayloadDir=$qaPayload" "/DPackageDir=$newCompiled" (Join-Path $PSScriptRoot 'GLMTray.iss')
 if ($LASTEXITCODE) { throw 'Current test installer compilation failed.' }
 $oldSetup = Join-Path $oldCompiled 'GLMTray-1.0.3-Windows-x64-Setup.exe'
-$newSetup = Join-Path $newCompiled 'GLMTray-1.0.7-Windows-x64-Setup.exe'
+$newSetup = Join-Path $newCompiled 'GLMTray-1.0.8-Windows-x64-Setup.exe'
 $oldExe = Join-Path $oldDir $exeName
 $newExe = Join-Path $newDir $exeName
 try {
+    Probe-Folder 'First install preselects D Program Files' 'D:\Program Files\GLM Tray'
+    Probe-Folder 'Fresh destination can be changed' $oldDir ('/DIR="' + $oldDir + '"')
+    $pref = "HKCU:\Software\$family\Setup"
+    [void](New-Item -Path $pref -Force)
+    $remembered = Join-Path $env:LOCALAPPDATA "$family\Previously chosen"
+    Set-ItemProperty -LiteralPath $pref -Name LastDirectory -Value $remembered
+    Probe-Folder 'Previously chosen C drive folder takes precedence' $remembered
+    Remove-ItemProperty -LiteralPath $pref -Name LastDirectory
+    foreach ($dir in $copiedDir,$looseDir,$unknownDir) { [void][IO.Directory]::CreateDirectory($dir) }
+    $legacyProgram = Join-Path $LegacyPayload $exeName
+    $copiedExe = Join-Path $copiedDir $exeName
+    $looseExe = Join-Path $looseDir $exeName
+    Copy-Item -LiteralPath $legacyProgram -Destination $copiedExe
+    $keepFile = Join-Path $copiedDir 'user-notes.txt'
+    [IO.File]::WriteAllText($keepFile,'keep')
+    Probe-Folder 'An official loose helper is discovered without registration' $copiedDir
+    Install $newSetup 'adopt-in-place'
+    $row = @(Entries)
+    Check ($row.Count -eq 1 -and $row[0].InstallLocation.TrimEnd('\') -eq $copiedDir -and (Get-Item $copiedExe).VersionInfo.ProductVersion -eq '1.0.8') 'Copied release upgraded in place and registered once'
+    Run $row[0].UninstallString.Trim('"') '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+    Check (@(Entries).Count -eq 0 -and !(Test-Path $copiedExe) -and [IO.File]::ReadAllText($keepFile) -eq 'keep') 'Adopted copy uninstalls while keeping user files'
+    Copy-Item -LiteralPath $legacyProgram -Destination $copiedExe
+    Install $newSetup 'move-loose' ('/DIR="' + $looseDir + '"')
+    $row = @(Entries)
+    Check ($row.Count -eq 1 -and $row[0].InstallLocation.TrimEnd('\') -eq $looseDir -and (Test-Path $looseExe) -and !(Test-Path $copiedExe) -and (Test-Path $keepFile)) 'Moving a loose helper retires only its verified executable'
+    Run $row[0].UninstallString.Trim('"') '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+    Remove-ItemProperty -LiteralPath $pref -Name LastDirectory
+    Copy-Item -LiteralPath $legacyProgram -Destination $looseExe
+    Install $newSetup 'adopt-user-selection' ('/DIR="' + $looseDir + '"')
+    $row = @(Entries)
+    Check ($row.Count -eq 1 -and $row[0].InstallLocation.TrimEnd('\') -eq $looseDir -and (Get-Item $looseExe).VersionInfo.ProductVersion -eq '1.0.8') 'An official loose helper in a manually selected custom folder upgrades in place'
+    Run $row[0].UninstallString.Trim('"') '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+    Install $oldSetup 'registered-alongside-copy' ('/DIR="' + $oldDir + '"')
+    Copy-Item -LiteralPath $legacyProgram -Destination $looseExe
+    Install $newSetup 'merge-registered-into-copy' ('/DIR="' + $looseDir + '"')
+    $row = @(Entries)
+    Check ($row.Count -eq 1 -and $row[0].InstallLocation.TrimEnd('\') -eq $looseDir -and !(Test-Path $oldExe) -and (Get-Item $looseExe).VersionInfo.ProductVersion -eq '1.0.8') 'A registered install and a loose destination consolidate into one uninstall entry'
+    Run $row[0].UninstallString.Trim('"') '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+    $foreign = Join-Path $unknownDir $exeName
+    [IO.File]::WriteAllText($foreign,'foreign file')
+    Run $newSetup ('/VERYSILENT /SUPPRESSMSGBOXES /SP- /NORESTART /DIR="' + $unknownDir + '"') 7
+    Check ([IO.File]::ReadAllText($foreign) -eq 'foreign file' -and @(Entries).Count -eq 0) 'An unrelated file of the same name is preserved'
     Install $oldSetup '01-original' ('/DIR="' + $oldDir + '"')
     Check (@(Entries).Count -eq 1 -and (Test-Path -LiteralPath $oldExe)) 'Real legacy installer registration and original folder'
     $userFile = Join-Path $oldDir 'user-owned.txt'
@@ -101,7 +151,7 @@ try {
 
     Install $newSetup '02-keep-directory'
     $rows = @(Entries)
-    Check ($rows.Count -eq 1 -and $rows[0].DisplayVersion -eq '1.0.7' -and $rows[0].InstallLocation.TrimEnd('\') -eq $oldDir) 'Default upgrade reuses the selected legacy directory and its single uninstall record'
+    Check ($rows.Count -eq 1 -and $rows[0].DisplayVersion -eq '1.0.8' -and $rows[0].InstallLocation.TrimEnd('\') -eq $oldDir) 'Default upgrade reuses the selected legacy directory and its single uninstall record'
     Check ((Get-FileHash -LiteralPath $oldExe).Hash -eq (Get-FileHash -LiteralPath (Join-Path $qaPayload $exeName)).Hash) 'Updated helper payload verified'
     Check ($shell.CreateShortcut($startLink).TargetPath -eq $oldExe -and $shell.CreateShortcut($desktopLink).TargetPath -eq $oldExe) 'Existing shortcut paths survive an in-place upgrade'
     Check ([IO.File]::ReadAllText((Join-Path $oldDir 'GLMTray.ini')) -eq $ini) 'In-place preferences preserved'
@@ -116,7 +166,7 @@ try {
     Install $newSetup '04-relocate' ('/DIR="' + $newDir + '"')
     $rows = @(Entries)
     Check ($rows.Count -eq 1 -and $rows[0].InstallLocation.TrimEnd('\') -eq $newDir -and !(Test-Path -LiteralPath $oldExe)) 'Relocation uninstalls the old executable and entry after installing the new copy'
-    Check ((Get-Item -LiteralPath $newExe).VersionInfo.ProductVersion -eq '1.0.7' -and (Test-Path -LiteralPath (Join-Path $newDir 'GLMTray-Quick-Start.txt'))) 'New executable and quick guide installed'
+    Check ((Get-Item -LiteralPath $newExe).VersionInfo.ProductVersion -eq '1.0.8' -and (Test-Path -LiteralPath (Join-Path $newDir 'GLMTray-Quick-Start.txt'))) 'New executable and quick guide installed'
     Check ((Test-Path -LiteralPath $userFile) -and (Test-Path -LiteralPath (Join-Path $oldDir 'GLMTray.ini'))) 'Original user files retained'
     $newIni = [IO.File]::ReadAllText((Join-Path $newDir 'GLMTray.ini'))
     $absolute = [IO.Path]::GetFullPath((Join-Path $oldDir '..\custom\GLMv5.exe'))
@@ -152,7 +202,7 @@ try {
     foreach ($entry in @(Entries)) {
         $uninstaller = $entry.UninstallString.Trim('"')
         $folder = [IO.Path]::GetFullPath((Split-Path $uninstaller -Parent))
-        if ($folder -notin $oldDir,$newDir -or $entry.Publisher -ne 'Qing Audio') { throw 'Unexpected QA uninstall record.' }
+        if ($folder -notin $oldDir,$newDir,$copiedDir,$looseDir -or $entry.Publisher -ne 'Qing Audio') { throw 'Unexpected QA uninstall record.' }
         Run $uninstaller '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
     }
     $pref = "HKCU:\Software\$family\Setup"

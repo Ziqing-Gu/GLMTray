@@ -1,4 +1,4 @@
-; ISCC /DProductVersion=1.0.7 /DPayloadDir=... /DPackageDir=... GLMTray.iss
+; ISCC /DProductVersion=1.0.8 /DPayloadDir=... /DPackageDir=... GLMTray.iss
 #ifndef ProductVersion
   #error ProductVersion is required
 #endif

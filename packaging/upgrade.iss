@@ -1,11 +1,11 @@
-// Only registered installations belonging to the current user participate in upgrades.
 const
   UninstallRoot = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\';
   PreferenceKey = 'Software\{#ProductFamily}\Setup';
+  FirstInstallDir = 'D:\Program Files\GLM Tray';
 
 type
   TInstalled = record
-    Id, Dir, Uninstaller, Date: String;
+    Id, Dir, Uninstaller, Date, CopyHash: String;
     Version: Int64;
   end;
 
@@ -13,7 +13,7 @@ var
   Installs: array of TInstalled;
   Preferred: Integer;
   Scanned, ControlExtracted, RestartPending, KeepLogin, HadRunning, FinishFailed: Boolean;
-  ChosenId, RestartFrom: String;
+  ChosenId, RestartFrom, LastDirectory: String;
 
 function OpenDirectory(Name: String; Access, Sharing, Security, Disposition,
   Flags, Template: LongWord): Integer;
@@ -60,6 +60,35 @@ begin
   Result := AddBackslash(Dir) + 'GLMTray.exe';
 end;
 
+{ Copied releases have no uninstall record. Identify the actual shipped file without running it. }
+function KnownCopy(const Dir: String; var Digest: String): Boolean;
+begin
+  Result := False;
+  if (Dir = '') or not FileExists(ProgramAt(Dir)) then Exit;
+  Digest := Lowercase(GetSHA256OfFile(ProgramAt(Dir)));
+  Result :=
+    (Digest = '886496dbff2eb4a9c7388f8d213be896dd8eb74e853ba990bd95e6467cc64382') or { 1.0.0 }
+    (Digest = '2d420d4cc6b26f5dececef5528205151ec72ee8ede1d94fb618a14a92a8180da') or { 1.0.1 }
+    (Digest = '1bc0293789bb082b152f9daed66fdb851a6f3ed9b6f4d53d6beb88c66891a2c1') or { 1.0.2 }
+    (Digest = '1bab8f4110ecb5a7bbb374e227974d08ab4a3b45af17825a1a0c1ed369d93585') or { 1.0.3 }
+    (Digest = '78954d640de5daf6940df04ec10ee797da7827121c5958422b437086a772f402') or { 1.0.4 }
+    (Digest = '6826035004df865464a9b58be39d0893e4d39b0dbd87cda4deab60f8bf9440c9') or { 1.0.5 }
+    (Digest = '444fc71288b2182ac4a08027a0255bc139d920755ef3a7e54372fac281a18411') or { 1.0.6 }
+    (Digest = '438ff4ed3981c7dc503b6b21cef11c83f056c4ec3ca3369cfda89da0770e982e') or { 1.0.7 }
+    (Digest = Lowercase('{#GetSHA256OfFile(PayloadDir + "\GLMTray.exe")}'));
+end;
+
+procedure AddCopy(const Dir, Digest: String);
+var
+  N: Integer;
+begin
+  N := GetArrayLength(Installs);
+  SetArrayLength(Installs, N + 1);
+  Installs[N].Dir := RemoveBackslashUnlessRoot(Dir);
+  Installs[N].CopyHash := Digest;
+  if Preferred < 0 then Preferred := N;
+end;
+
 function ReadInstall(const Key: String; var Item: TInstalled): Boolean;
 var
   Display, VersionText, Publisher, Directory, RegisteredDir, Cmd, ExeName: String;
@@ -94,14 +123,15 @@ procedure Discover;
 var
   Keys: TArrayOfString;
   I, N, SavedIndex: Integer;
-  Saved: String;
+  CopyDir, Digest: String;
   Item: TInstalled;
 begin
   if Scanned then Exit;
   Scanned := True;
   Preferred := -1;
   SavedIndex := -1;
-  RegQueryStringValue(HKCU64, PreferenceKey, 'LastDirectory', Saved);
+  RegQueryStringValue(HKCU64, PreferenceKey, 'LastDirectory', LastDirectory);
+  if ExtractFileDrive(LastDirectory) = '' then LastDirectory := '';
   if RegGetSubkeyNames(HKCU64, RemoveBackslashUnlessRoot(UninstallRoot), Keys) then
     for I := 0 to GetArrayLength(Keys) - 1 do
       if ReadInstall(Keys[I], Item) then begin
@@ -111,14 +141,24 @@ begin
         if Preferred < 0 then Preferred := N
         else if (Item.Date > Installs[Preferred].Date) or
           ((Item.Date = Installs[Preferred].Date) and (Item.Version > Installs[Preferred].Version)) then Preferred := N;
-        if SameDir(Saved, Item.Dir) then SavedIndex := N;
+        if SameDir(LastDirectory, Item.Dir) then SavedIndex := N;
       end;
   if SavedIndex >= 0 then Preferred := SavedIndex;
+  if (Preferred >= 0) or ExtractOnly then Exit;
+  CopyDir := LastDirectory;
+  if not KnownCopy(CopyDir, Digest) then begin
+#ifdef TestCopyRoot
+    CopyDir := '{#TestCopyRoot}\FormerD';
+    if not KnownCopy(CopyDir, Digest) then CopyDir := '{#TestCopyRoot}\FormerC';
+#else
+    CopyDir := FirstInstallDir;
+    if not KnownCopy(CopyDir, Digest) then CopyDir := ExpandConstant('{localappdata}\Programs\GLM Tray');
+#endif
+  end;
+  if KnownCopy(CopyDir, Digest) then AddCopy(CopyDir, Digest);
 end;
 
 function DefaultInstallDirectory(Param: String): String;
-var
-  Saved: String;
 begin
   if ExtractOnly then begin
     Result := ExpandConstant('{localappdata}\Programs\GLMTray\Portable');
@@ -126,9 +166,9 @@ begin
   end;
   Discover;
   if Preferred >= 0 then Result := Installs[Preferred].Dir
-  else if RegQueryStringValue(HKCU64, PreferenceKey, 'LastDirectory', Saved) and
-          (ExtractFileDrive(Saved) <> '') then Result := Saved
-  else Result := ExpandConstant('{localappdata}\Programs\GLM Tray');
+  else if LastDirectory <> '' then Result := LastDirectory
+  else Result := FirstInstallDir;
+  Log('GLM Tray default installation folder: ' + Result);
 end;
 
 function SelectedAppId(Param: String): String;
@@ -153,12 +193,23 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   I, State, SameCount: Integer;
-  Destination: String;
+  Destination, Digest: String;
   TargetVersion: Int64;
 begin
   Result := '';
+  { The user can go back and select a different directory after a failed attempt. }
+  SetArrayLength(Installs, 0);
+  Scanned := False;
+  LastDirectory := '';
   Discover;
   Destination := WizardDirValue;
+#ifdef TestCopyRoot
+  if ExpandConstant('{param:PROBEFOLDER|0}') = '1' then begin
+    Log('GLM Tray selected installation folder: ' + Destination);
+    Result := 'QA stopped before installation.';
+    Exit;
+  end;
+#endif
   SameCount := 0;
   StrToVersion('{#ProductVersion}', TargetVersion);
   ChosenId := '{#ProductFamily}-x64-' + Copy(GetSHA256OfUnicodeString(DirKey(Destination)), 1, 24);
@@ -166,12 +217,12 @@ begin
     if SameDir(Installs[I].Dir, Destination) then begin
       if ExtractOnly then begin Result := 'Choose a separate folder for portable extraction.'; Exit; end;
       SameCount := SameCount + 1;
-      ChosenId := Installs[I].Id;
+      if Installs[I].Id <> '' then ChosenId := Installs[I].Id;
     end;
     if not ExtractOnly and (Installs[I].Version > TargetVersion) then begin
       Result := 'A newer GLM Tray version is already installed.'; Exit;
     end;
-    if not ExtractOnly and not SameDir(Installs[I].Dir, Destination) and
+    if not ExtractOnly and (Installs[I].Id <> '') and not SameDir(Installs[I].Dir, Destination) and
        (not FileExists(Installs[I].Uninstaller) or not FileExists(ChangeFileExt(Installs[I].Uninstaller, '.dat'))) then begin
       Result := 'Repair the previous installation in its original folder before moving it: ' + Installs[I].Dir; Exit;
     end;
@@ -179,12 +230,23 @@ begin
   if SameCount > 1 then begin
     Result := 'Several old uninstallers share this folder. Choose a new folder to consolidate these copies.'; Exit;
   end;
-  if ExtractOnly then Exit;
   if (SameCount = 0) and FileExists(ProgramAt(Destination)) then begin
-    Result := 'This folder contains an unregistered GLMTray.exe. Choose a separate installation folder.'; Exit;
+    if not KnownCopy(Destination, Digest) then begin
+      Result := 'The existing GLMTray.exe does not match a released GLM Tray helper. Choose a different folder.'; Exit;
+    end;
+    if not ExtractOnly then AddCopy(Destination, Digest);
   end;
+  if ExtractOnly then Exit;
   if not ControlExtracted then begin ExtractTemporaryFile('GLMTray.exe'); ControlExtracted := True; end;
   for I := 0 to GetArrayLength(Installs) - 1 do begin
+    if Installs[I].Id = '' then begin
+      if not KnownCopy(Installs[I].Dir, Digest) or (Digest <> Installs[I].CopyHash) then begin
+        Result := 'The copied helper changed during setup. Close Setup and retry.'; Exit;
+      end;
+      { Never append an unregistered copy's old uninstall log to this installation. }
+      if SameDir(Installs[I].Dir, Destination) then
+        ChosenId := ChosenId + '-adopt-' + GetDateTimeString('yyyymmddhhnnsszzz', '-', ':');
+    end;
     State := Control('--setup-state', Installs[I].Dir);
     if (State < 0) or (State > 3) then begin Result := 'Could not inspect ' + Installs[I].Dir; Exit; end;
     if (State and 2) <> 0 then KeepLogin := True;
@@ -298,12 +360,20 @@ begin
   { Only retire the old installation after verifying its replacement and rebinding its entry points. }
   for I := 0 to GetArrayLength(Installs) - 1 do
     if not SameDir(Installs[I].Dir, Destination) then begin
-      if not ReadInstall(Installs[I].Id + '_is1', Current) or
+      if Installs[I].Id = '' then begin
+        { A loose copy owns only the verified executable, never its neighbours. }
+        if Lowercase(GetSHA256OfFile(ProgramAt(Installs[I].Dir))) <> Installs[I].CopyHash then
+          RaiseException('The copied helper changed. Its original file was kept.');
+        if not DeleteFile(ProgramAt(Installs[I].Dir)) then
+          RaiseException('Could not retire the previous copied helper: ' + Installs[I].Dir);
+      end else begin
+        if not ReadInstall(Installs[I].Id + '_is1', Current) or
          (CompareText(Current.Uninstaller, Installs[I].Uninstaller) <> 0) then
-        RaiseException('The previous registration changed during installation. Run Setup again.');
-      ExitCode := RunAndWait(Current.Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART');
-      if (ExitCode <> 0) or RegKeyExists(HKCU64, UninstallRoot + Current.Id + '_is1') then
-        RaiseException('Could not completely uninstall the previous copy in ' + Current.Dir);
+          RaiseException('The previous registration changed during installation. Run Setup again.');
+        ExitCode := RunAndWait(Current.Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART');
+        if (ExitCode <> 0) or RegKeyExists(HKCU64, UninstallRoot + Current.Id + '_is1') then
+          RaiseException('Could not completely uninstall the previous copy in ' + Current.Dir);
+      end;
     end;
   if not RegWriteStringValue(HKCU64, PreferenceKey, 'LastDirectory', Destination) then
     RaiseException('Could not save the chosen installation folder.');
