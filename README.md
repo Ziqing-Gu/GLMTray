@@ -24,26 +24,28 @@ GLM Tray is a utility for hiding and restoring the Genelec GLM window from the W
 
 ## 3. 最新版本下载与安装说明 / Latest downloads and installation guides
 
-**GLM Tray 1.0.7 Stable · 2026-11-29**　[最新版下载 / Latest release](https://github.com/Ziqing-Gu/GLMTray/releases/latest)
-
-按操作系统选择一个 ZIP，解压后运行其中的安装包。中文和英文安装说明可单独下载。 / Choose the ZIP for your operating system, extract it and run the installer inside. Both installation guides are available separately.
+**GLM Tray 1.0.8 · 2026-12-03**　[最新版下载 / Latest release](https://github.com/Ziqing-Gu/GLMTray/releases/latest)
 
 | 下载 / Download | 适用系统与用法 / System and use |
 | --- | --- |
-| [Windows x64 安装包 / Windows x64 installer](https://github.com/Ziqing-Gu/GLMTray/releases/download/v1.0.7/GLMTray-1.0.7-Windows-x64-Setup.zip) | Windows 10/11 x64。解压后运行 EXE，可沿用原安装目录或自选新位置。 / Run the EXE to upgrade in place or choose a different folder. |
-| [Mac 通用安装包 / Universal macOS installer](https://github.com/Ziqing-Gu/GLMTray/releases/download/v1.0.7/GLMTray-1.0.7-macOS-Universal.zip) | macOS 13+，Apple 芯片和 Intel 共用一个 PKG。 / Open the PKG on Apple silicon or Intel. |
-| [中文安装说明（TXT）](https://github.com/Ziqing-Gu/GLMTray/releases/download/v1.0.7/GLMTray-1.0.7-Install-ZH.txt) | 安装与升级、登录启动、MIDI 合并、右下角电平小窗及卸载。 |
-| [English installation guide (TXT)](https://github.com/Ziqing-Gu/GLMTray/releases/download/v1.0.7/GLMTray-1.0.7-Install-EN.txt) | Installation, upgrades, opening at login, MIDI routing, the level panel and removal. |
+| [Windows x64 安装包 / Windows x64 installer](https://github.com/Ziqing-Gu/GLMTray/releases/download/v1.0.8/GLMTray-1.0.8-Windows-x64-Setup.zip) | Windows 10/11 x64。解压后运行 EXE。 / Extract the ZIP and run the EXE. |
+| [Mac 通用安装包 / Universal macOS installer](https://github.com/Ziqing-Gu/GLMTray/releases/download/v1.0.8/GLMTray-1.0.8-macOS-Universal.zip) | macOS 13+，Apple 芯片和 Intel 共用。解压后打开 PKG。 / Extract and open the same PKG on Apple silicon or Intel. |
+| [中文安装说明（TXT）](https://github.com/Ziqing-Gu/GLMTray/releases/download/v1.0.8/GLMTray-1.0.8-Install-ZH.txt) | 安装、升级、登录启动、MIDI 合并、电平小窗和卸载。 |
+| [English installation guide (TXT)](https://github.com/Ziqing-Gu/GLMTray/releases/download/v1.0.8/GLMTray-1.0.8-Install-EN.txt) | Installation, upgrades, sign-in, MIDI routing, the level panel and removal. |
 
-Windows 安装器会记住原安装目录。更换目录时会迁移登录启动设置和原有快捷方式。Mac 用户可从菜单栏选择「允许只收起 GLM 主窗口…」，在辅助功能中授权，然后从助手显示、隐藏 GLM 一次。小窗的停留时间和位置在原版 GLM 的「设置 → Level Panel」里选择。
+Windows 首次安装默认使用 <code>D:\Program Files\GLM Tray</code>。已有安装会沿用上次的位置，目录框和浏览按钮都可用。以前直接复制过官方助手时，选中旧 <code>GLMTray.exe</code> 所在的文件夹即可原位升级。更换目录时，安装器会迁移启用的登录任务和匹配的快捷方式。如果电脑没有 D 盘或该目录不可写，请选择其他可写文件夹。
 
-Windows Setup remembers the previous folder and updates the sign-in task and existing shortcuts when you move the installation. On Mac, choose **Allow hiding only the main window…**, grant Accessibility access, then show and hide GLM once. Set the popup duration and position in Genelec GLM under **Settings → Level Panel**.
+Windows Setup defaults to <code>D:\Program Files\GLM Tray</code> on a first install and remembers the previous folder on upgrades. You can type a path or use Browse in either case. To upgrade an official helper copied by hand, select the folder containing its <code>GLMTray.exe</code>. Moving an installation transfers the active sign-in task and matching shortcuts. If D: is unavailable or read-only, choose another writable folder.
 
-Windows EXE 和 Mac PKG 均无发布者签名。Mac 应用使用 ad hoc 签名，未经 Apple 公证。GitHub 自动列出的 **Source code (zip/tar.gz)** 供开发者查看源码。安装软件请选上表的 Windows 或 Mac 下载项。
+Mac 用户从「应用程序」打开助手，需要时在辅助功能中授予「允许只收起 GLM 主窗口…」，然后从助手显示、隐藏 GLM 一次。Genelec GLM 的「设置 → Level Panel」控制电平小窗的位置和时长。
 
-The Windows EXE and Mac PKG are unsigned. The Mac app is ad hoc signed and has not been notarized. GitHub’s **Source code (zip/tar.gz)** contains source for developers. To install the app, select the Windows or Mac download in the table.
+On Mac, open the helper from Applications. For independent main-window hiding, choose **Allow hiding only the main window…**, grant Accessibility access, then show and hide GLM once. Set the level panel position and duration in Genelec GLM under **Settings → Level Panel**.
 
-两个安装包均沿用此前验证的 1.0.7 构建。Mac 使用同一份 PKG 在 Apple 芯片和 Intel 上实际安装，通过独立窗口及虚拟 MIDI 设备验证。实体监听系统上的效果取决于 Genelec GLM、控制器和用户配置。 / Both installers are the previously verified 1.0.7 builds. The same PKG was installed on Apple silicon and Intel and tested with separate windows and virtual MIDI devices. Response on a monitoring system depends on GLM, the controller and its configuration. [对应构建源码 / Exact build source](https://github.com/Ziqing-Gu/GLMTray/tree/0b29acaacb2a942c342e3ee4d218220a3d5452de) · [Mac 验证记录 / Mac test results](https://github.com/Ziqing-Gu/GLMTray/actions/runs/46264018900)
+Windows EXE 和 Mac PKG 均无发布者签名。Mac 应用使用 ad hoc 签名，未经 Apple 公证。GitHub 的 **Source code (zip/tar.gz)** 是源码。安装助手请下载上表对应平台的 ZIP。
+
+The Windows EXE and Mac PKG are unsigned. The Mac app is ad hoc signed and has not been notarized. GitHub’s **Source code (zip/tar.gz)** contains the source. To install, choose your platform’s ZIP above.
+
+Windows 通过 28 项安装检查、21 项窗口检查和 10 项 MIDI 检查。相同的 Mac PKG 分别在 Apple 芯片和 Intel 上安装，使用独立窗口与虚拟 MIDI 设备验证。实体监听系统需现场验证。 / Windows passed 28 installation, 21 window and 10 MIDI checks. The same PKG was installed on Apple silicon and Intel and exercised with separate windows and virtual MIDI devices. Physical hardware requires a local listening check. [对应构建源码 / Exact build source](https://github.com/Ziqing-Gu/GLMTray/tree/d20ca1df161c0a4ec11663b39c22cfaf346fd46a) · [Apple 芯片验证 / Apple silicon checks](https://github.com/Ziqing-Gu/GLMTray/actions/runs/47117085154/job/144291140694) · [Intel 验证 / Intel checks](https://github.com/Ziqing-Gu/GLMTray/actions/runs/47120988680)
 
 ## 4. 逐版本更新记录 / Version history
 
